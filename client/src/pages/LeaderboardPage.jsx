@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Trophy, UserPlus } from 'lucide-react';
 import { socialApi } from '../services/socialApi.js';
 import { usePublicConfig } from '../hooks/usePublicConfig.js';
-import { ROUTES } from '../constants/routes.constants.js';
+import { buildPublicProfilePath, ROUTES } from '../constants/routes.constants.js';
 import { t } from '../i18n/index.js';
 import { PageHeader } from '../components/ui/PageHeader.jsx';
 import { Tabs } from '../components/ui/Tabs.jsx';
@@ -53,7 +53,9 @@ export default function LeaderboardPage() {
       render: (row) => (
         <div className="leaderboard-page__table-user">
           <Avatar name={row.username} color={row.color} size="sm" />
-          <strong>{row.username}</strong>
+          <Link to={buildPublicProfilePath(row.username)}>
+            <strong>{row.username}</strong>
+          </Link>
           {row.isMe ? <Badge variant="primary">{t('leaderboard.youBadge')}</Badge> : null}
         </div>
       ),

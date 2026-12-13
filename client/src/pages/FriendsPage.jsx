@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, UserMinus, UserPlus, Users, X } from 'lucide-react';
 import { socialApi } from '../services/socialApi.js';
+import { buildPublicProfilePath } from '../constants/routes.constants.js';
 import { t } from '../i18n/index.js';
 import { PageHeader } from '../components/ui/PageHeader.jsx';
 import { Card } from '../components/ui/Card.jsx';
@@ -88,7 +90,9 @@ export default function FriendsPage() {
                   <div className="friends-page__person">
                     <Avatar name={person.username} color={person.color} />
                     <div className="friends-page__meta">
-                      <strong>{person.username}</strong>
+                      <Link to={buildPublicProfilePath(person.username)}>
+                        <strong>{person.username}</strong>
+                      </Link>
                       <span className="text-muted">
                         {person.bio ||
                           `${person.stats.wins} wins · ${person.stats.accuracy}% accuracy`}
@@ -212,7 +216,9 @@ export default function FriendsPage() {
                 <div className="friends-page__person">
                   <Avatar name={friend.username} color={friend.color} />
                   <div className="friends-page__meta">
-                    <strong>{friend.username}</strong>
+                    <Link to={buildPublicProfilePath(friend.username)}>
+                      <strong>{friend.username}</strong>
+                    </Link>
                     {friend.bio ? <span className="text-muted">{friend.bio}</span> : null}
                   </div>
                 </div>

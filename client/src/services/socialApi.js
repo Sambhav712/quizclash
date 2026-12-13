@@ -50,5 +50,8 @@ export const socialApi = {
     apiRequest(`/social/room-invites/${inviteId}/decline`, {
       method: 'POST',
     }),
+
+  getPublicProfile: (username) =>
+    apiRequest(`/social/users/${encodeURIComponent(username)}`),
 };
 

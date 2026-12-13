@@ -30,6 +30,7 @@ export function createSocialRoutes(socialController) {
   );
   router.post(API_ROUTES.SOCIAL_ROOM_INVITE_ACCEPT, socialController.acceptRoomInvite);
   router.post(API_ROUTES.SOCIAL_ROOM_INVITE_DECLINE, socialController.declineRoomInvite);
+  router.get(API_ROUTES.SOCIAL_PUBLIC_PROFILE, socialController.getPublicProfile);
 
   return router;
 }

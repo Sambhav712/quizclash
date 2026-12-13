@@ -10,9 +10,9 @@ import {
   Lightbulb,
   MessageSquareLock,
   Play,
+  Timer,
   Trophy,
   Video,
-  Zap,
 } from 'lucide-react';
 import { usePublicConfig } from '../hooks/usePublicConfig.js';
 import {
@@ -39,7 +39,7 @@ const STEPS = [
 ];
 
 const FEATURES = [
-  { icon: Zap, titleKey: 'landing.features.raceTitle', descKey: 'landing.features.raceDesc' },
+  { icon: Timer, titleKey: 'landing.features.raceTitle', descKey: 'landing.features.raceDesc' },
   { icon: Play, titleKey: 'landing.features.soloTitle', descKey: 'landing.features.soloDesc' },
   { icon: FileText, titleKey: 'landing.features.aiTitle', descKey: 'landing.features.aiDesc' },
   { icon: MessageSquareLock, titleKey: 'landing.features.chatTitle', descKey: 'landing.features.chatDesc' },

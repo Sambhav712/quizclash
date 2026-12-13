@@ -1,5 +1,5 @@
 import { Link, NavLink } from 'react-router-dom';
-import { LogOut, ShieldCheck, Zap } from 'lucide-react';
+import { LogOut, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth.js';
 import { ROUTES } from '../constants/routes.constants.js';
 import { ROLES } from '../constants/game.constants.js';
@@ -18,7 +18,7 @@ export function Navbar({ isDark, onToggleTheme }) {
       <div className="container navbar__inner">
         <Link to={isAdmin ? ROUTES.ADMIN_ROOT : ROUTES.DASHBOARD} className="navbar__brand">
           <span className="navbar__logo" aria-hidden="true">
-            <Zap size={18} />
+            Q
           </span>
           <span>{t('app.brand')}</span>
         </Link>

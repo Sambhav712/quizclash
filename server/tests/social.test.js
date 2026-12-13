@@ -124,6 +124,15 @@ describe('Social, Friends & Friends-Only Leaderboard', () => {
       .expect(200);
     expect(acceptInvite.body.data.roomId).toBe(roomId);
 
+    // Alice views Bob's public profile with badges & level
+    const pubProfileRes = await request(app)
+      .get(`/api/v1/social/users/${bob.user.username}`)
+      .set('Authorization', `Bearer ${alice.accessToken}`)
+      .expect(200);
+    expect(pubProfileRes.body.data.username).toBe('bob_plays');
+    expect(pubProfileRes.body.data.relation).toBe('friends');
+    expect(pubProfileRes.body.data.badges.length).toBeGreaterThanOrEqual(6);
+
     // Unfriend Bob
     await request(app)
       .delete(`/api/v1/social/friends/${bob.user.id}`)

@@ -15,6 +15,7 @@ export const ROUTES = Object.freeze({
   WRONG_QUESTIONS: '/wrong-questions',
   FRIENDS: '/friends',
   PROFILE: '/profile',
+  PUBLIC_PROFILE: '/u/:username',
   LEADERBOARD: '/leaderboard',
 
   ADMIN_ROOT: '/admin',
@@ -48,4 +49,8 @@ export function buildResultPath(roomId) {
 
 export function buildReportPath(roomId) {
   return ROUTES.REPORT.replace(':id', roomId);
+}
+
+export function buildPublicProfilePath(username) {
+  return ROUTES.PUBLIC_PROFILE.replace(':username', encodeURIComponent(username));
 }

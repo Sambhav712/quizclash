@@ -27,6 +27,7 @@ const ReportPage = lazy(() => import('../pages/ReportPage.jsx'));
 const WrongQuestionsPage = lazy(() => import('../pages/WrongQuestionsPage.jsx'));
 const FriendsPage = lazy(() => import('../pages/FriendsPage.jsx'));
 const ProfilePage = lazy(() => import('../pages/ProfilePage.jsx'));
+const PublicProfilePage = lazy(() => import('../pages/PublicProfilePage.jsx'));
 const LeaderboardPage = lazy(() => import('../pages/LeaderboardPage.jsx'));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage.jsx'));
 
@@ -165,6 +166,16 @@ export function AppRoutes({ isDark, onToggleTheme }) {
             <ProtectedRoute>
               <AppLayout>
                 <ProfilePage isDark={isDark} onToggleTheme={onToggleTheme} />
+              </AppLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path={ROUTES.PUBLIC_PROFILE}
+          element={
+            <ProtectedRoute>
+              <AppLayout>
+                <PublicProfilePage />
               </AppLayout>
             </ProtectedRoute>
           }

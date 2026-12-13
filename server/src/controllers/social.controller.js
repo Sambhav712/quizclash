@@ -64,6 +64,11 @@ export function createSocialController(socialService, roomService = null) {
       const result = await socialService.respondRoomInvite(req.user.id, req.params.id, 'decline');
       res.json({ data: result });
     }),
+
+    getPublicProfile: asyncHandler(async (req, res) => {
+      const profile = await socialService.getPublicProfile(req.user.id, req.params.username);
+      res.json({ data: profile });
+    }),
   };
 }
 

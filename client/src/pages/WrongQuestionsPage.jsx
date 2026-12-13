@@ -9,7 +9,7 @@ import { SegmentedControl } from '../components/ui/SegmentedControl.jsx';
 import { t } from '../i18n/index.js';
 import './WrongQuestionsPage.css';
 
-function PracticeItem({ item, onMarkMastered, masterPending }) {
+function PracticeItem({ item, onMarkMastered }) {
   const baseLimitSec = item.question?.timeLimitSec || 30;
   const [solutionVisible, setSolutionVisible] = useState(false);
   const [hasViewedSolution, setHasViewedSolution] = useState(false);
@@ -17,6 +17,7 @@ function PracticeItem({ item, onMarkMastered, masterPending }) {
   const [activeVariation, setActiveVariation] = useState(null);
   const [variationLoading, setVariationLoading] = useState(false);
   const [variationError, setVariationError] = useState('');
+  const [statusMessage, setStatusMessage] = useState('');
 
   const [practicing, setPracticing] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(baseLimitSec);
@@ -29,12 +30,37 @@ function PracticeItem({ item, onMarkMastered, masterPending }) {
     : item.answer?.correctOption;
   const activeSolutionText = activeVariation ? activeVariation.solution : item.answer?.solution;
 
+  const loadFreshVariation = async (mode = variationMode) => {
+    setVariationError('');
+    setVariationLoading(true);
+    try {
+      const fresh = await wrongQuestionApi.getVariation(item.id, mode);
+      setActiveVariation(fresh);
+      setPickedOption(null);
+      setSecondsLeft(fresh.timeLimitSec || baseLimitSec);
+      setSolutionVisible(false);
+      setPracticing(true);
+    } catch (err) {
+      setVariationError(err.message);
+    } finally {
+      setVariationLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (!practicing || pickedOption !== null || secondsLeft <= 0) return undefined;
     const id = setInterval(() => {
       setSecondsLeft((prev) => Math.max(0, prev - 1));
     }, 1000);
     return () => clearInterval(id);
+  }, [practicing, pickedOption, secondsLeft]);
+
+  // Auto-generate a fresh variation whenever time runs out without an answer
+  useEffect(() => {
+    if (practicing && pickedOption === null && secondsLeft === 0 && !variationLoading) {
+      setStatusMessage(t('wrong.wrongRetryNotice'));
+      loadFreshVariation(variationMode);
+    }
   }, [practicing, pickedOption, secondsLeft]);
 
   const handleToggleSolution = () => {
@@ -46,22 +72,12 @@ function PracticeItem({ item, onMarkMastered, masterPending }) {
   };
 
   const handleStartPractice = async () => {
+    setStatusMessage('');
     setVariationError('');
     setPickedOption(null);
 
     if (hasViewedSolution) {
-      setVariationLoading(true);
-      try {
-        const fresh = await wrongQuestionApi.getVariation(item.id, variationMode);
-        setActiveVariation(fresh);
-        setSecondsLeft(fresh.timeLimitSec || baseLimitSec);
-        setSolutionVisible(false);
-        setPracticing(true);
-      } catch (err) {
-        setVariationError(err.message);
-      } finally {
-        setVariationLoading(false);
-      }
+      await loadFreshVariation(variationMode);
       return;
     }
 
@@ -69,6 +85,23 @@ function PracticeItem({ item, onMarkMastered, masterPending }) {
     setSecondsLeft(baseLimitSec);
     setSolutionVisible(false);
     setPracticing(true);
+  };
+
+  const handleSelectOption = async (idx) => {
+    if (pickedOption !== null || variationLoading) return;
+    setPickedOption(idx);
+
+    if (idx === activeCorrectOption) {
+      setStatusMessage(t('wrong.solvedMastered'));
+      if (item.status === 'pending') {
+        onMarkMastered(item.id);
+      }
+    } else {
+      setStatusMessage(t('wrong.wrongRetryNotice'));
+      setTimeout(() => {
+        loadFreshVariation(variationMode);
+      }, 1500);
+    }
   };
 
   const revealed = practicing && (pickedOption !== null || secondsLeft === 0);
@@ -82,6 +115,9 @@ function PracticeItem({ item, onMarkMastered, masterPending }) {
           <Clock size={12} aria-hidden="true" /> {activeLimitSec}s
         </Badge>
         <Badge variant="warning">{item.wrongCount}x</Badge>
+        {item.status === 'mastered' ? (
+          <Badge variant="success">{t('wrong.mastered')}</Badge>
+        ) : null}
       </div>
 
       <h3>{displayedQuestion?.text}</h3>
@@ -115,9 +151,9 @@ function PracticeItem({ item, onMarkMastered, masterPending }) {
                 <button
                   key={`${idx}-${opt}`}
                   type="button"
-                  disabled={revealed}
+                  disabled={revealed || variationLoading}
                   className={optClass}
-                  onClick={() => setPickedOption(idx)}
+                  onClick={() => handleSelectOption(idx)}
                 >
                   <span>{idx + 1}.</span> {opt}
                 </button>
@@ -125,6 +161,12 @@ function PracticeItem({ item, onMarkMastered, masterPending }) {
             })}
           </div>
         </div>
+      ) : null}
+
+      {statusMessage ? (
+        <p className="wrong-page__variation-note" role="status">
+          {statusMessage}
+        </p>
       ) : null}
 
       {solutionVisible || revealed ? (
@@ -181,17 +223,8 @@ function PracticeItem({ item, onMarkMastered, masterPending }) {
         </Button>
 
         {item.status === 'pending' ? (
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={masterPending}
-            onClick={() => onMarkMastered(item.id)}
-          >
-            {t('wrong.markMastered')}
-          </Button>
-        ) : (
-          <Badge variant="success">{t('wrong.mastered')}</Badge>
-        )}
+          <span className="text-muted wrong-page__hint">{t('wrong.solveToMasterHint')}</span>
+        ) : null}
       </div>
     </article>
   );
@@ -248,7 +281,6 @@ export default function WrongQuestionsPage() {
           <PracticeItem
             key={item.id}
             item={item}
-            masterPending={masterMutation.isPending}
             onMarkMastered={(id) => masterMutation.mutate(id)}
           />
         ))}

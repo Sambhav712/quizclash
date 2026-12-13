@@ -1,4 +1,4 @@
-import { Lightbulb, ShieldCheck, Video, Zap } from 'lucide-react';
+import { Lightbulb, ShieldCheck, Trophy, Video } from 'lucide-react';
 import { t } from '../i18n/index.js';
 import './AuthLayout.css';
 
@@ -7,7 +7,7 @@ export function AuthLayout({ children }) {
     <main className="container auth-layout">
       <section className="auth-layout__visual card">
         <span className="auth-layout__brand">
-          <Zap size={18} aria-hidden="true" />
+          <Trophy size={18} aria-hidden="true" />
           <span>{t('app.brand')}</span>
         </span>
         <h2 className="auth-layout__title">{t('auth.visualTitle')}</h2>

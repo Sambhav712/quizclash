@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Award, CheckCircle2, Flame, ShieldAlert, Trophy, Zap } from 'lucide-react';
+import { Award, CheckCircle2, Flame, ShieldAlert, ShieldCheck, Target, Trophy } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth.js';
 import { authApi } from '../services/authApi.js';
 import { useAuthStore } from '../store/authStore.js';
@@ -38,10 +38,11 @@ export default function ProfilePage({ isDark, onToggleTheme }) {
   const correct = user?.stats?.correct ?? 0;
   const wrong = user?.stats?.wrong ?? 0;
   const accuracy = correct + wrong > 0 ? Math.round((correct / (correct + wrong)) * 100) : 0;
-  const xp = correct * 10 + wins * 25;
+  const xp = correct * 10 + wins * 25 + played * 5;
   const level = Math.floor(xp / 100) + 1;
   const levelProgress = xp % 100;
 
+  const totalAnswers = correct + wrong;
   const achievements = [
     {
       key: 'first-win',
@@ -52,20 +53,47 @@ export default function ProfilePage({ isDark, onToggleTheme }) {
       icon: <Trophy size={18} aria-hidden="true" />,
     },
     {
-      key: 'ten-games',
-      title: 'Consistent Racer',
-      description: 'Complete 10 quiz matches',
-      unlocked: played >= 10,
-      progress: Math.min(100, Math.round((played / 10) * 100)),
+      key: 'warm-up',
+      title: 'Warm-Up',
+      description: 'Complete 5 quiz matches',
+      unlocked: played >= 5,
+      progress: Math.min(100, Math.round((played / 5) * 100)),
       icon: <Flame size={18} aria-hidden="true" />,
     },
     {
-      key: 'sharp-mind',
-      title: 'Sharp Accuracy',
-      description: 'Answer 25 questions correctly',
-      unlocked: correct >= 25,
-      progress: Math.min(100, Math.round((correct / 25) * 100)),
-      icon: <Zap size={18} aria-hidden="true" />,
+      key: 'grinder',
+      title: 'Quiz Grinder',
+      description: 'Complete 25 quiz matches',
+      unlocked: played >= 25,
+      progress: Math.min(100, Math.round((played / 25) * 100)),
+      icon: <ShieldCheck size={18} aria-hidden="true" />,
+    },
+    {
+      key: 'sharp-shooter',
+      title: 'Sharp Shooter',
+      description: 'Reach 75%+ accuracy across 20 answers',
+      unlocked: totalAnswers >= 20 && accuracy >= 75,
+      progress: Math.min(
+        100,
+        Math.round((Math.min(totalAnswers, 20) / 20) * 50 + (Math.min(accuracy, 75) / 75) * 50)
+      ),
+      icon: <Target size={18} aria-hidden="true" />,
+    },
+    {
+      key: 'century',
+      title: 'Century Solver',
+      description: 'Answer 100 questions correctly',
+      unlocked: correct >= 100,
+      progress: Math.min(100, Math.round((correct / 100) * 100)),
+      icon: <CheckCircle2 size={18} aria-hidden="true" />,
+    },
+    {
+      key: 'champion',
+      title: 'Arena Champion',
+      description: 'Win 10 quiz matches',
+      unlocked: wins >= 10,
+      progress: Math.min(100, Math.round((wins / 10) * 100)),
+      icon: <Award size={18} aria-hidden="true" />,
     },
   ];
 

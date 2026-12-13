@@ -4,6 +4,7 @@ import { Room } from '../models/room.model.js';
 import { Submission } from '../models/submission.model.js';
 import { RoomInvite } from '../models/roomInvite.model.js';
 import { buildPairKey, Friendship } from '../models/friendship.model.js';
+import { computePlayerProgress } from '../utils/badges.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/AppError.js';
 
 function formatPublicUser(user) {
@@ -408,6 +409,55 @@ export class SocialService {
       status: 'accepted',
       roomId: String(room._id),
       roomStatus: room.status,
+    };
+  }
+
+  async getPublicProfile(myUserId, username) {
+    const cleanUsername = String(username || '').trim();
+    if (!cleanUsername) throw new ValidationError('Username is required');
+
+    const user = await User.findOne({ username: cleanUsername, banned: { $ne: true } })
+      .select('username color bio stats createdAt')
+      .lean();
+    if (!user) throw new NotFoundError('Player not found');
+
+    const uid = String(user._id);
+    const isSelf = uid === String(myUserId);
+    let relation = isSelf ? 'self' : 'none';
+    let friendshipId = null;
+
+    if (!isSelf) {
+      const pairKey = buildPairKey(myUserId, uid);
+      const rel = await Friendship.findOne({ pairKey }).lean();
+      if (rel) {
+        friendshipId = String(rel._id);
+        if (rel.status === 'accepted') relation = 'friends';
+        else if (String(rel.requester) === String(myUserId)) relation = 'pending_sent';
+        else relation = 'pending_received';
+      }
+    }
+
+    const progress = computePlayerProgress(user.stats);
+    return {
+      id: uid,
+      username: user.username,
+      color: user.color || '',
+      bio: user.bio || '',
+      joinedAt: user.createdAt,
+      stats: {
+        wins: user.stats?.wins ?? 0,
+        played: user.stats?.played ?? 0,
+        correct: user.stats?.correct ?? 0,
+        wrong: user.stats?.wrong ?? 0,
+        accuracy: progress.accuracy,
+      },
+      xp: progress.xp,
+      level: progress.level,
+      levelProgress: progress.levelProgress,
+      badges: progress.badges,
+      unlockedCount: progress.unlockedCount,
+      relation,
+      friendshipId,
     };
   }
 }

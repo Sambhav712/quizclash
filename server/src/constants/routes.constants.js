@@ -8,6 +8,10 @@ export const API_ROUTES = Object.freeze({
   AUTH_LOGIN: '/login',
   AUTH_REFRESH: '/refresh',
   AUTH_LOGOUT: '/logout',
+  AUTH_FORGOT_PASSWORD: '/forgot-password',
+  AUTH_RESET_PASSWORD: '/reset-password',
+  AUTH_VERIFY_EMAIL: '/verify-email',
+  AUTH_RESEND_VERIFICATION: '/resend-verification',
 
   USER_ME: '/me',
 

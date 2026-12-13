@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { authApi } from '../services/authApi.js';
 import { ROUTES } from '../constants/routes.constants.js';
 import { t } from '../i18n/index.js';
 import { AuthLayout } from '../layouts/AuthLayout.jsx';
@@ -8,13 +9,36 @@ import { Button } from '../components/ui/Button.jsx';
 import './LoginPage.css';
 
 export default function VerifyEmailPage() {
-  const [token, setToken] = useState('');
+  const [searchParams] = useSearchParams();
+  const initialToken = searchParams.get('token') || '';
+  const [token, setToken] = useState(initialToken);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const [verified, setVerified] = useState(false);
 
-  const handleSubmit = (e) => {
+  useEffect(() => {
+    if (!initialToken) return;
+    setLoading(true);
+    authApi
+      .verifyEmail(initialToken)
+      .then(() => setVerified(true))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, [initialToken]);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!token.trim()) return;
-    setVerified(true);
+    setError('');
+    setLoading(true);
+    try {
+      await authApi.verifyEmail(token.trim());
+      setVerified(true);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -37,7 +61,12 @@ export default function VerifyEmailPage() {
             onChange={(e) => setToken(e.target.value)}
             required
           />
-          <Button type="submit" fullWidth>
+          {error ? (
+            <p className="error-text" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <Button type="submit" fullWidth loading={loading}>
             {t('auth.verifyButton')}
           </Button>
         </form>
@@ -49,4 +78,3 @@ export default function VerifyEmailPage() {
     </AuthLayout>
   );
 }
-

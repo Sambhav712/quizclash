@@ -31,3 +31,22 @@ export const loginSchema = z.object({
     })
     .refine((data) => Boolean(data.username || data.email), 'Username or email is required'),
 });
+
+export const forgotPasswordSchema = z.object({
+  body: z.object({
+    email: z.string().trim().email('Valid email required').max(120),
+  }),
+});
+
+export const resetPasswordSchema = z.object({
+  body: z.object({
+    token: z.string().trim().min(10, 'Invalid reset token').max(256),
+    password: strongPasswordSchema,
+  }),
+});
+
+export const verifyEmailSchema = z.object({
+  body: z.object({
+    token: z.string().trim().min(10, 'Invalid verification token').max(256),
+  }),
+});

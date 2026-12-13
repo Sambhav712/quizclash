@@ -32,6 +32,10 @@ const envSchema = z.object({
     .string()
     .optional()
     .default('nvidia/nemotron-3-ultra-550b-a55b:free'),
+  BREVO_API_KEY: z.string().optional().default(''),
+  BREVO_SMTP_LOGIN: z.string().optional().default(''),
+  BREVO_SENDER_EMAIL: z.string().optional().default(''),
+  BREVO_SENDER_NAME: z.string().optional().default('QuizClash'),
 });
 
 const parsed = envSchema.safeParse(process.env);

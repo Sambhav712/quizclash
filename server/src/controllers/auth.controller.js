@@ -51,5 +51,25 @@ export function createAuthController(authService) {
       res.clearCookie(REFRESH_COOKIE_NAME, { path: cookiePath });
       res.json({ data: { ok: true } });
     }),
+
+    forgotPassword: asyncHandler(async (req, res) => {
+      await authService.forgotPassword(req.body.email);
+      res.json({ data: { ok: true } });
+    }),
+
+    resetPassword: asyncHandler(async (req, res) => {
+      await authService.resetPassword(req.body);
+      res.json({ data: { ok: true } });
+    }),
+
+    verifyEmail: asyncHandler(async (req, res) => {
+      await authService.verifyEmail(req.body.token);
+      res.json({ data: { ok: true } });
+    }),
+
+    resendVerification: asyncHandler(async (req, res) => {
+      await authService.resendVerification(req.body.email);
+      res.json({ data: { ok: true } });
+    }),
   };
 }

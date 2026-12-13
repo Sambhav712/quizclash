@@ -3,14 +3,17 @@ import argon2 from 'argon2';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { RefreshToken } from '../models/refreshToken.model.js';
-import { AuthError, ConflictError, ForbiddenError } from '../utils/AppError.js';
+import { EmailToken } from '../models/emailToken.model.js';
+import { logger } from '../config/logger.js';
+import { AuthError, ConflictError, ForbiddenError, ValidationError } from '../utils/AppError.js';
 import { generateRandomToken, sha256 } from '../utils/hash.js';
 import { API_ROUTES } from '../constants/routes.constants.js';
 
 export class AuthService {
-  constructor(userRepo, settingsService) {
+  constructor(userRepo, settingsService, emailService = null) {
     this.userRepo = userRepo;
     this.settingsService = settingsService;
+    this.emailService = emailService;
   }
 
   async signup({ email, username, password }, userAgent = '') {
@@ -37,8 +40,94 @@ export class AuthService {
       provider: 'local',
     });
 
+    if (this.emailService) {
+      this.createAndSendEmailToken(user, 'verify_email', 24 * 60).catch((err) => {
+        logger.warn({ err: err.message, userId: String(user._id) }, 'Verification email send failed');
+      });
+    }
+
     const tokens = await this.issueTokenPair(user, userAgent);
     return { user: this.sanitizeUser(user), ...tokens };
+  }
+
+  async createAndSendEmailToken(user, type, ttlMinutes) {
+    const rawToken = generateRandomToken();
+    const tokenHash = sha256(rawToken);
+    const expiresAt = new Date(Date.now() + ttlMinutes * 60 * 1000);
+
+    await EmailToken.updateMany(
+      { userId: user._id, type, usedAt: null },
+      { $set: { usedAt: new Date() } }
+    );
+    await EmailToken.create({
+      userId: user._id,
+      type,
+      tokenHash,
+      expiresAt,
+    });
+
+    if (!this.emailService) return { sent: false };
+    if (type === 'verify_email') {
+      return this.emailService.sendVerificationEmail({
+        to: user.email,
+        username: user.username,
+        token: rawToken,
+      });
+    }
+    return this.emailService.sendPasswordResetEmail({
+      to: user.email,
+      username: user.username,
+      token: rawToken,
+    });
+  }
+
+  async forgotPassword(email) {
+    const user = await this.userRepo.findByEmail(email);
+    if (!user || user.banned) return;
+    await this.createAndSendEmailToken(user, 'reset_password', 30);
+  }
+
+  async resendVerification(email) {
+    const user = await this.userRepo.findByEmail(email);
+    if (!user || user.banned || user.emailVerified) return;
+    await this.createAndSendEmailToken(user, 'verify_email', 24 * 60);
+  }
+
+  async verifyEmail(rawToken) {
+    const tokenHash = sha256(rawToken);
+    const stored = await EmailToken.findOne({
+      tokenHash,
+      type: 'verify_email',
+      usedAt: null,
+      expiresAt: { $gt: new Date() },
+    });
+    if (!stored) {
+      throw new ValidationError('Verification link is invalid or expired');
+    }
+
+    stored.usedAt = new Date();
+    await stored.save();
+    await this.userRepo.updateById(stored.userId, { $set: { emailVerified: true } });
+  }
+
+  async resetPassword({ token, password }) {
+    const tokenHash = sha256(token);
+    const stored = await EmailToken.findOne({
+      tokenHash,
+      type: 'reset_password',
+      usedAt: null,
+      expiresAt: { $gt: new Date() },
+    });
+    if (!stored) {
+      throw new ValidationError('Password reset link is invalid or expired');
+    }
+
+    const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
+    stored.usedAt = new Date();
+    await stored.save();
+
+    await this.userRepo.updateById(stored.userId, { $set: { passwordHash } });
+    await RefreshToken.updateMany({ userId: stored.userId }, { $set: { revoked: true } });
   }
 
   async login({ username, email, password }, userAgent = '') {

@@ -10,6 +10,7 @@ import { SettingsService } from './services/settings.service.js';
 import { AuditService } from './services/audit.service.js';
 import { AdminService } from './services/admin.service.js';
 import { AuthService } from './services/auth.service.js';
+import { EmailService } from './services/email.service.js';
 import { RoomService } from './services/room.service.js';
 import { ScoringService } from './services/scoring.service.js';
 import { AiClient } from './services/ai.client.js';
@@ -36,7 +37,8 @@ export function createContainer() {
   const aiClient = new AiClient(settingsService);
   const adminService = new AdminService(settingsService, auditService, aiClient);
 
-  const authService = new AuthService(userRepo, settingsService);
+  const emailService = new EmailService();
+  const authService = new AuthService(userRepo, settingsService, emailService);
   const roomService = new RoomService(roomRepo, roomPlayerRepo, settingsService);
   const scoringService = new ScoringService();
   const questionService = new QuestionService(questionRepo, aiClient, settingsService);
@@ -76,6 +78,7 @@ export function createContainer() {
     },
     services: {
       settingsService,
+      emailService,
       auditService,
       adminService,
       authService,

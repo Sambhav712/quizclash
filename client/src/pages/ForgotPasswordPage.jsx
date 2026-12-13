@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { authApi } from '../services/authApi.js';
 import { ROUTES } from '../constants/routes.constants.js';
 import { t } from '../i18n/index.js';
 import { AuthLayout } from '../layouts/AuthLayout.jsx';
@@ -9,12 +10,23 @@ import './LoginPage.css';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!email.trim()) return;
-    setSubmitted(true);
+    setError('');
+    setLoading(true);
+    try {
+      await authApi.forgotPassword(email.trim());
+      setSubmitted(true);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -39,8 +51,13 @@ export default function ForgotPasswordPage() {
             required
             autoComplete="email"
           />
-          <Button type="submit" fullWidth>
-            {t('auth.sendResetLink')}
+          {error ? (
+            <p className="error-text" role="alert">
+              {error}
+            </p>
+          ) : null}
+          <Button type="submit" fullWidth loading={loading}>
+            {loading ? t('auth.sendingResetLink') : t('auth.sendResetLink')}
           </Button>
         </form>
       )}
@@ -51,4 +68,3 @@ export default function ForgotPasswordPage() {
     </AuthLayout>
   );
 }
-

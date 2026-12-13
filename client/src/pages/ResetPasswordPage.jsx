@@ -1,26 +1,38 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { authApi } from '../services/authApi.js';
 import { ROUTES } from '../constants/routes.constants.js';
 import { t } from '../i18n/index.js';
 import { AuthLayout } from '../layouts/AuthLayout.jsx';
-import { PasswordInput } from '../components/ui/Input.jsx';
+import { Input, PasswordInput } from '../components/ui/Input.jsx';
 import { Button } from '../components/ui/Button.jsx';
 import './LoginPage.css';
 
 export default function ResetPasswordPage() {
+  const [searchParams] = useSearchParams();
+  const [token, setToken] = useState(searchParams.get('token') || '');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     if (password !== confirm) {
       setError(t('auth.passwordMismatch'));
       return;
     }
-    setDone(true);
+    setLoading(true);
+    try {
+      await authApi.resetPassword({ token: token.trim(), password });
+      setDone(true);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -36,6 +48,15 @@ export default function ResetPasswordPage() {
         </p>
       ) : (
         <form className="stack-md" onSubmit={handleSubmit}>
+          {!searchParams.get('token') ? (
+            <Input
+              id="reset-token"
+              label={t('auth.verificationCode')}
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              required
+            />
+          ) : null}
           <PasswordInput
             id="reset-password"
             label={t('auth.password')}
@@ -57,7 +78,7 @@ export default function ResetPasswordPage() {
               {error}
             </p>
           ) : null}
-          <Button type="submit" fullWidth>
+          <Button type="submit" fullWidth loading={loading}>
             {t('auth.updatePassword')}
           </Button>
         </form>
@@ -69,4 +90,3 @@ export default function ResetPasswordPage() {
     </AuthLayout>
   );
 }
-

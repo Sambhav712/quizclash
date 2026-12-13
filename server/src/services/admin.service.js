@@ -224,20 +224,8 @@ export class AdminService {
     { fileBuffer, topic, count = 10, difficulty = 'medium', status = QUESTION_STATUSES.PUBLISHED },
     ip
   ) {
-    const parser = new PDFParse({ data: fileBuffer });
-    let pdfText = '';
-    try {
-      const parsed = await parser.getText();
-      pdfText = (parsed?.text || '').trim();
-    } finally {
-      if (typeof parser.destroy === 'function') {
-        await parser.destroy();
-      }
-    }
-
-    if (!pdfText) {
-      throw new ValidationError('Could not extract readable text from the PDF');
-    }
+    const { extractSafeTextFromPdfBuffer } = await import('../utils/pdfExtractor.js');
+    const pdfText = await extractSafeTextFromPdfBuffer(fileBuffer);
 
     const aiItems = await this.aiClient.extractQuestionsFromPdfText({
       pdfText,

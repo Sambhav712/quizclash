@@ -9,6 +9,7 @@ import { API_ROUTES } from '../constants/routes.constants.js';
 export function createSoloRoutes(soloController) {
   const router = Router();
   const soloLimiter = rateLimit({ keyPrefix: 'solo', windowMs: 60_000, max: 20 });
+  const pdfLimiter = rateLimit({ keyPrefix: 'solo-pdf', windowMs: 60_000, max: 5 });
 
   router.post(
     API_ROUTES.SOLO_START,
@@ -20,7 +21,7 @@ export function createSoloRoutes(soloController) {
   router.post(
     API_ROUTES.SOLO_UPLOAD_PDF,
     authenticate,
-    soloLimiter,
+    pdfLimiter,
     uploadSinglePdf,
     verifyPdfMagicBytes,
     soloController.createSoloFromPdf

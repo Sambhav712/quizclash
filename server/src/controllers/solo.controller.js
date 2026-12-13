@@ -1,7 +1,7 @@
-import { PDFParse } from 'pdf-parse';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { ValidationError } from '../utils/AppError.js';
 import { hashQuestionText } from '../utils/hash.js';
+import { extractSafeTextFromPdfBuffer } from '../utils/pdfExtractor.js';
 import { QUESTION_STATUSES, ROOM_STATUSES } from '../constants/game.constants.js';
 import { Question } from '../models/question.model.js';
 
@@ -39,20 +39,7 @@ export function createSoloController({
       const difficulty = String(req.body?.difficulty || 'medium').trim().slice(0, 30) || 'medium';
       const count = Math.min(50, Math.max(1, Number(req.body?.totalQuestions) || 5));
 
-      let pdfText = '';
-      const parser = new PDFParse({ data: req.file.buffer });
-      try {
-        const parsed = await parser.getText();
-        pdfText = (parsed?.text || '').trim();
-      } finally {
-        if (typeof parser.destroy === 'function') {
-          await parser.destroy();
-        }
-      }
-
-      if (!pdfText) {
-        throw new ValidationError('Could not extract readable text from the PDF');
-      }
+      const pdfText = await extractSafeTextFromPdfBuffer(req.file.buffer);
 
       const aiItems = await aiClient.extractQuestionsFromPdfText({
         pdfText,

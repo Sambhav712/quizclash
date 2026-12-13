@@ -159,7 +159,9 @@ export default function DashboardPage() {
       ? allGames
       : allGames.filter((g) => {
           if (!g.finishedAt) return true;
-          const ageMs = Date.now() - new Date(g.finishedAt).getTime();
+          const ts = new Date(g.finishedAt).getTime();
+          if (!Number.isFinite(ts)) return true;
+          const ageMs = Date.now() - ts;
           const maxDays = chartRange === '7d' ? 7 : 30;
           return ageMs <= maxDays * 24 * 60 * 60 * 1000;
         });

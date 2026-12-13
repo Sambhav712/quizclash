@@ -3,6 +3,7 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { ValidationError } from '../utils/AppError.js';
 import { hashQuestionText } from '../utils/hash.js';
 import { QUESTION_STATUSES, ROOM_STATUSES } from '../constants/game.constants.js';
+import { Question } from '../models/question.model.js';
 
 export function createSoloController({
   roomService,
@@ -110,6 +111,45 @@ export function createSoloController({
         trick: validItems[idx].trick || '',
       }));
       await questionRepo.insertManyAnswers(answerDocs);
+
+      // Persist unique solved PDF questions into the reusable Question Bank for future quizzes on this topic
+      try {
+        const hashes = validItems.map((item) => item.hash);
+        const existingBank = await Question.find({ roomId: null, hash: { $in: hashes } })
+          .select('hash')
+          .lean();
+        const existingSet = new Set(existingBank.map((q) => q.hash));
+        const newBankItems = validItems.filter((item) => !existingSet.has(item.hash));
+        if (newBankItems.length > 0) {
+          const bankQuestionDocs = newBankItems.map((item, idx) => ({
+            roomId: null,
+            ownerId: req.user.id,
+            topic,
+            category: item.category || topic,
+            subcategory: item.subcategory || '',
+            tags: [topic, item.difficulty || difficulty],
+            text: item.text,
+            options: item.options,
+            difficulty: item.difficulty || difficulty,
+            timeLimitSec: item.timeLimitSec || 30,
+            orderIndex: idx,
+            source: 'pdf',
+            status: QUESTION_STATUSES.PUBLISHED,
+            isBankQuestion: true,
+            hash: item.hash,
+          }));
+          const insertedBank = await questionRepo.insertManyQuestions(bankQuestionDocs);
+          const bankAnswerDocs = insertedBank.map((q, idx) => ({
+            questionId: q._id,
+            correctOption: newBankItems[idx].correctOption,
+            solution: newBankItems[idx].solution,
+            trick: newBankItems[idx].trick || '',
+          }));
+          await questionRepo.insertManyAnswers(bankAnswerDocs);
+        }
+      } catch {
+        // Non-fatal: solo room already has its own questions
+      }
 
       await roomRepo.updateById(room._id, {
         $set: {

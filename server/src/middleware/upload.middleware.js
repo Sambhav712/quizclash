@@ -13,10 +13,12 @@ const pdfUpload = multer({
     files: 1,
   },
   fileFilter: (_req, file, cb) => {
-    if (file.mimetype !== 'application/pdf') {
-      return cb(new ValidationError('Only PDF files are allowed'));
+    const isPdfMime = file.mimetype === 'application/pdf' || file.mimetype === 'application/x-pdf';
+    const isPdfExt = String(file.originalname || '').toLowerCase().endsWith('.pdf');
+    if (isPdfMime || (file.mimetype === 'application/octet-stream' && isPdfExt)) {
+      return cb(null, true);
     }
-    return cb(null, true);
+    return cb(new ValidationError('Only PDF files are allowed'));
   },
 });
 

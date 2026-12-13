@@ -1,0 +1,79 @@
+.result-page__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.result-page__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-6);
+}
+
+.result-page__stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+}
+
+.result-page__stat {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.result-page__suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.result-page__suggestion {
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--color-primary);
+  background-color: var(--color-surface);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-sm);
+}
+
+.result-page__ranking {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.result-page__rank-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.result-page__rank {
+  font-weight: 800;
+  min-width: 2rem;
+}
+
+.result-page__player {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.result-page__score {
+  font-size: var(--font-base);
+}
+
+@media (min-width: 768px) {
+  .result-page__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+

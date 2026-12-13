@@ -1,0 +1,9 @@
+.solo-setup__card {
+  max-width: 32rem;
+  width: 100%;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+

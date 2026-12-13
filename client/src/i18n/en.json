@@ -1,0 +1,228 @@
+{
+  "app": {
+    "brand": "QuizClash",
+    "loading": "Loading...",
+    "errorTitle": "Something went wrong",
+    "errorRefresh": "Please refresh the page to continue.",
+    "notFoundTitle": "404 — Page Not Found",
+    "notFoundBody": "The page you requested does not exist.",
+    "backToDashboard": "Back to Dashboard"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "solo": "Solo",
+    "wrongList": "Wrong List",
+    "admin": "Admin",
+    "logout": "Logout"
+  },
+  "auth": {
+    "loginTitle": "Welcome back to QuizClash",
+    "loginSubtitle": "Sign in to race live or practice solo.",
+    "signupTitle": "Create your QuizClash account",
+    "signupSubtitle": "Join live AI quiz races and track your mastery.",
+    "email": "Email",
+    "username": "Username",
+    "password": "Password",
+    "signIn": "Sign In",
+    "signingIn": "Signing in...",
+    "signUp": "Sign Up",
+    "signingUp": "Creating account...",
+    "noAccount": "New here?",
+    "createAccount": "Create an account",
+    "haveAccount": "Already have an account?",
+    "checkingSession": "Checking session...",
+    "passwordStrength": {
+      "weak": "Weak",
+      "medium": "Medium",
+      "strong": "Strong",
+      "minLength": "At least 8 characters",
+      "uppercase": "One uppercase letter",
+      "lowercase": "One lowercase letter",
+      "number": "One number",
+      "special": "One special character",
+      "requirementError": "Please choose a strong password that meets all requirements."
+    }
+  },
+  "dashboard": {
+    "greeting": "Ready to race,",
+    "subtitle": "Host a live quiz battle, join friends with a room code, or sharpen your skills solo.",
+    "statsSummary": "Wins: {{wins}} · Played: {{played}} · Correct: {{correct}}",
+    "statWins": "Wins",
+    "statPlayed": "Matches Played",
+    "statCorrect": "Correct Answers",
+    "statAccuracy": "Accuracy",
+    "soloButton": "Solo Practice",
+    "soloDesc": "Timed practice rounds with instant solutions and tracking.",
+    "wrongButton": "Wrong Questions",
+    "wrongDesc": "Revise missed questions and mark them mastered.",
+    "raceDesc": "Create a live multiplayer room and compete first-to-solve.",
+    "createRoomTitle": "Create Race Room",
+    "createRoomSubtitle": "Pick a topic, difficulty, and question count to host a live match.",
+    "joinRoomTitle": "Join Race Room",
+    "joinRoomHint": "Enter the 6-character code shared by your host.",
+    "topic": "Topic",
+    "topicPlaceholder": "e.g. DSA, System Design, DBMS",
+    "difficulty": "Difficulty",
+    "difficultyPlaceholder": "e.g. easy, medium, hard",
+    "questions": "Questions",
+    "roomCode": "Room Code",
+    "createRoom": "Create Room",
+    "creating": "Creating...",
+    "joinRoom": "Join Room",
+    "joining": "Joining...",
+    "invalidCode": "Enter a valid 6-character room code",
+    "emptyConfig": "Tip: Add topics and difficulties in the Admin Panel for preset dropdowns, or type a custom topic below."
+  },
+  "solo": {
+    "title": "Solo Practice Mode",
+    "subtitle": "Practice with the same timed quiz engine, solutions, and wrong-question tracking.",
+    "disabled": "Solo mode is currently disabled by an administrator.",
+    "start": "Start Solo Quiz",
+    "starting": "Starting Solo Quiz..."
+  },
+  "lobby": {
+    "title": "Room Lobby",
+    "shareCode": "Share Code:",
+    "copy": "Copy",
+    "copied": "Copied!",
+    "controls": "Match Controls",
+    "hostHint": "All players are in? Start the race to open Round 1.",
+    "waitingHost": "Waiting for the host to start the race...",
+    "startRace": "Start Race",
+    "starting": "Starting...",
+    "loading": "Loading lobby..."
+  },
+  "game": {
+    "joining": "Joining race...",
+    "reconnecting": "Connection lost. Reconnecting to race...",
+    "timeLeft": "Time Left",
+    "cooldown": "Wrong answer! Cooldown: {{sec}}s",
+    "winnerBanner": "{{username}} solved it first! (+{{points}} pts)",
+    "timeoutBanner": "Time is up! No one solved this question in time.",
+    "solutionTitle": "Solution",
+    "trickLabel": "Quick Trick:",
+    "scoreboardTab": "Scoreboard",
+    "chatTab": "Chat",
+    "videoTab": "Video",
+    "videoCamOn": "Cam On",
+    "videoCamOff": "Cam Off",
+    "videoMicOn": "Mic On",
+    "videoMicOff": "Mic Off",
+    "videoJoin": "Join Video",
+    "videoLeave": "Leave Video",
+    "videoError": "Camera/microphone permission denied or unavailable.",
+    "encryptedSyncing": "[Decrypting message...]",
+    "scoreboardTitle": "Scoreboard ({{count}})",
+    "chatTitle": "Live Chat",
+    "chatEmpty": "No messages yet. Say hi or ask for help!",
+    "chatPlaceholder": "Type a message...",
+    "send": "Send",
+    "helpButton": "Help maango",
+    "helpRequested": "{{username}} asked for help on the current question!",
+    "warningTitle": "Tab Switch Warning",
+    "warningMessage": "Tab switch detected! Next violation will remove you from this match.",
+    "outTitle": "Removed from Match",
+    "outMessage": "You have been marked out due to repeated tab switching.",
+    "understood": "Understood"
+  },
+  "result": {
+    "loading": "Preparing your summary...",
+    "title": "Match Results",
+    "reviewWrong": "Review Wrong Questions",
+    "personalTitle": "Personal Stats & Summary",
+    "score": "Score",
+    "accuracy": "Accuracy",
+    "avgTime": "Avg Time",
+    "rankingTitle": "Final Ranking"
+  },
+  "wrong": {
+    "title": "Wrong Questions Revision",
+    "subtitle": "Review missed questions, solutions, and mark them mastered.",
+    "loading": "Loading wrong questions...",
+    "empty": "No questions in this view.",
+    "correctAnswer": "Correct Answer:",
+    "markMastered": "Mark as Mastered",
+    "mastered": "Mastered",
+    "filters": {
+      "pending": "pending",
+      "mastered": "mastered",
+      "all": "all"
+    }
+  },
+  "admin": {
+    "title": "Admin Panel",
+    "backToApp": "Back to App",
+    "nav": {
+      "analytics": "Analytics",
+      "questions": "Question Bank",
+      "topics": "Topics",
+      "settings": "Settings",
+      "users": "Users",
+      "rooms": "Rooms",
+      "reports": "Reports",
+      "audit": "Audit Log"
+    },
+    "analytics": {
+      "title": "Platform Analytics",
+      "users": "Users",
+      "rooms": "Total Rooms",
+      "liveRooms": "Live Rooms",
+      "questions": "Bank Questions",
+      "openReports": "Open Reports",
+      "aiCalls": "AI Calls",
+      "topicAccuracy": "Accuracy by Topic"
+    },
+    "questions": {
+      "title": "Question Bank",
+      "create": "Add Question",
+      "import": "Bulk Import (JSON/CSV)",
+      "empty": "No questions in the bank yet.",
+      "publish": "Publish",
+      "archive": "Archive",
+      "delete": "Delete",
+      "searchPlaceholder": "Search",
+      "questionPlaceholder": "Question",
+      "optionPlaceholder": "Option {{num}}",
+      "pdfTitle": "Upload Quiz PDF (AI Auto-Convert)",
+      "pdfSubtitle": "Upload a PDF (max 20 MB). AI will analyze it, generate/complete 4 options, answers & solutions, and add them to the Question Bank.",
+      "pdfButton": "Analyze PDF & Convert",
+      "pdfUploading": "Analyzing PDF with AI...",
+      "pdfCount": "Questions to extract",
+      "pdfSuccess": "Imported {{imported}} questions from PDF!"
+    },
+    "topics": {
+      "title": "Topics & Categories",
+      "create": "Add Topic",
+      "empty": "No topics created yet.",
+      "categoryPlaceholder": "Category",
+      "subcategoryPlaceholder": "Subcategory",
+      "tagsPlaceholder": "Tags"
+    },
+    "settings": {
+      "title": "Platform Settings",
+      "save": "Save Settings",
+      "saved": "Settings saved and cache refreshed."
+    },
+    "users": {
+      "title": "User Management",
+      "ban": "Ban",
+      "unban": "Unban"
+    },
+    "rooms": {
+      "title": "Rooms & Live Games",
+      "endRoom": "End Room",
+      "empty": "No rooms found."
+    },
+    "reports": {
+      "title": "Reports & Moderation",
+      "resolve": "Resolve",
+      "dismiss": "Dismiss",
+      "empty": "No reports found."
+    },
+    "audit": {
+      "title": "Audit Log",
+      "empty": "No audit entries recorded yet."
+    }
+  }
+}
+

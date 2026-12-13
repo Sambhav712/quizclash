@@ -1,0 +1,243 @@
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useRoom } from '../hooks/useRoom.js';
+import { useSocket } from '../hooks/useSocket.js';
+import { useServerClock } from '../hooks/useServerClock.js';
+import { useVisibilityGuard } from '../hooks/useVisibilityGuard.js';
+import { useE2eeChat } from '../hooks/useE2eeChat.js';
+import { useVideoCall } from '../hooks/useVideoCall.js';
+import { useAuth } from '../hooks/useAuth.js';
+import { useRoomStore } from '../store/roomStore.js';
+import { buildResultPath } from '../constants/routes.constants.js';
+import { SOCKET_EVENTS } from '../constants/socket.constants.js';
+import { ROOM_STATUSES } from '../constants/game.constants.js';
+import { QuestionCard } from '../components/QuestionCard.jsx';
+import { TimerBar } from '../components/TimerBar.jsx';
+import { Scoreboard } from '../components/Scoreboard.jsx';
+import { ChatPanel } from '../components/ChatPanel.jsx';
+import { VideoGrid } from '../components/VideoGrid.jsx';
+import { SolutionPanel } from '../components/SolutionPanel.jsx';
+import { WinnerBanner } from '../components/WinnerBanner.jsx';
+import { WarningModal } from '../components/WarningModal.jsx';
+import { Loader } from '../components/Loader.jsx';
+import { Toast } from '../components/Toast.jsx';
+import { t } from '../i18n/index.js';
+import './GamePage.css';
+
+export default function GamePage() {
+  const { id: roomId } = useParams();
+  const navigate = useNavigate();
+  const { isLoading, data: snapshot, error } = useRoom(roomId);
+  const socket = useSocket(roomId);
+
+  const room = useRoomStore((s) => s.room);
+  const scoreboard = useRoomStore((s) => s.scoreboard);
+  const me = useRoomStore((s) => s.me);
+  const currentQuestion = useRoomStore((s) => s.currentQuestion);
+  const currentRound = useRoomStore((s) => s.currentRound);
+  const reveal = useRoomStore((s) => s.reveal);
+  const winnerBanner = useRoomStore((s) => s.winnerBanner);
+  const messages = useRoomStore((s) => s.messages);
+  const warningModal = useRoomStore((s) => s.warningModal);
+  const cooldownUntil = useRoomStore((s) => s.cooldownUntil);
+  const isReconnecting = useRoomStore((s) => s.isReconnecting);
+  const setWarningModal = useRoomStore((s) => s.setWarningModal);
+
+  const [selectedOption, setSelectedOption] = useState(null);
+  const [cooldownLeftSec, setCooldownLeftSec] = useState(0);
+  const [mobileTab, setMobileTab] = useState('scoreboard');
+  const [displayMessages, setDisplayMessages] = useState([]);
+  const { user } = useAuth();
+
+  const { e2eeReady, encryptPayload, decryptMessage } = useE2eeChat({
+    socket,
+    roomId,
+    isHost: Boolean(room && user && String(room.hostId) === String(user.id)),
+    enabled: Boolean(room && room.mode !== 'solo' && room.settings?.chatEnabled !== false),
+    playerCount: scoreboard.length,
+  });
+
+  const videoCall = useVideoCall({
+    socket,
+    roomId,
+    myUserId: user?.id,
+    players: scoreboard,
+  });
+
+  useEffect(() => {
+    let active = true;
+    Promise.all(messages.map((m) => decryptMessage(m))).then((list) => {
+      if (active) setDisplayMessages(list);
+    });
+    return () => {
+      active = false;
+    };
+  }, [messages, e2eeReady, decryptMessage]);
+
+  const { remainingMs, progressPct } = useServerClock(
+    currentRound?.deadlineAt,
+    snapshot?.serverNow
+  );
+
+  useVisibilityGuard({
+    roomId,
+    enabled: room?.mode !== 'solo' && room?.status === ROOM_STATUSES.LIVE,
+  });
+
+  useEffect(() => {
+    setSelectedOption(null);
+  }, [currentQuestion?.id]);
+
+  useEffect(() => {
+    if (!cooldownUntil) {
+      setCooldownLeftSec(0);
+      return undefined;
+    }
+    const target = new Date(cooldownUntil).getTime();
+    const update = () => {
+      const left = Math.max(0, Math.ceil((target - Date.now()) / 1000));
+      setCooldownLeftSec(left);
+    };
+    update();
+    const id = setInterval(update, 250);
+    return () => clearInterval(id);
+  }, [cooldownUntil]);
+
+  useEffect(() => {
+    if (room?.status === ROOM_STATUSES.FINISHED) {
+      navigate(buildResultPath(roomId), { replace: true });
+    }
+  }, [room?.status, roomId, navigate]);
+
+  if (isLoading) return <Loader label={t('game.joining')} />;
+  if (error) {
+    return (
+      <main className="container page-shell">
+        <p className="error-text">{error.message}</p>
+      </main>
+    );
+  }
+  if (!room) return null;
+
+  const isPlayerOut = me?.status === 'out' || warningModal?.type === 'out';
+  const isRoundOpen = currentRound?.status === 'open' && remainingMs > 0;
+  const answerDisabled = !isRoundOpen || cooldownLeftSec > 0 || isPlayerOut || Boolean(reveal);
+
+  const handleSelectOption = (optionIndex) => {
+    if (!socket || !currentQuestion || answerDisabled) return;
+    setSelectedOption(optionIndex);
+    socket.emit(SOCKET_EVENTS.GAME_ANSWER, {
+      roomId,
+      questionId: currentQuestion.id,
+      option: optionIndex,
+    });
+  };
+
+  const handleSendChat = async (body) => {
+    if (!socket) return;
+    const encrypted = await encryptPayload(body);
+    socket.emit(SOCKET_EVENTS.CHAT_SEND, { roomId, ...encrypted });
+  };
+
+  const handleHelp = () => {
+    if (!currentQuestion) return;
+    socket?.emit(SOCKET_EVENTS.CHAT_HELP, { roomId, questionId: currentQuestion.id });
+  };
+
+  return (
+    <main className="container page-shell game-page">
+      {isReconnecting ? <Toast message={t('game.reconnecting')} variant="warning" /> : null}
+
+      <div className="game-page__layout">
+        <div className="game-page__main">
+          {currentRound ? <TimerBar remainingMs={remainingMs} progressPct={progressPct} /> : null}
+
+          <WinnerBanner winner={winnerBanner} timedOut={reveal?.timedOut} />
+
+          <QuestionCard
+            question={currentQuestion}
+            questionIndex={currentRound?.questionIndex ?? room.currentIndex}
+            totalQuestions={room.totalQuestions}
+            selectedOption={selectedOption}
+            correctOption={reveal?.correctOption ?? null}
+            disabled={answerDisabled}
+            cooldownLeftSec={cooldownLeftSec}
+            onSelect={handleSelectOption}
+          />
+
+          <SolutionPanel reveal={reveal} />
+        </div>
+
+        <aside className="game-page__sidebar card" aria-label={t('game.scoreboardTab')}>
+          <div className="game-page__tabs">
+            <button
+              type="button"
+              className={`btn ${mobileTab === 'scoreboard' ? 'btn--primary' : 'btn--secondary'}`}
+              onClick={() => setMobileTab('scoreboard')}
+            >
+              {t('game.scoreboardTab')}
+            </button>
+            <button
+              type="button"
+              className={`btn ${mobileTab === 'chat' ? 'btn--primary' : 'btn--secondary'}`}
+              onClick={() => setMobileTab('chat')}
+            >
+              {t('game.chatTab')}
+            </button>
+            {room.mode !== 'solo' ? (
+              <button
+                type="button"
+                className={`btn ${mobileTab === 'video' ? 'btn--primary' : 'btn--secondary'}`}
+                onClick={() => setMobileTab('video')}
+              >
+                {t('game.videoTab')}
+              </button>
+            ) : null}
+          </div>
+
+          <div
+            className={`game-page__panel ${mobileTab === 'scoreboard' ? 'game-page__panel--active' : ''}`.trim()}
+          >
+            <Scoreboard players={scoreboard} hostId={room.hostId} />
+          </div>
+
+          {room.mode !== 'solo' ? (
+            <div
+              className={`game-page__panel ${mobileTab === 'video' ? 'game-page__panel--active' : ''}`.trim()}
+            >
+              <VideoGrid
+                players={scoreboard}
+                myUserId={user?.id}
+                inCall={videoCall.inCall}
+                camOn={videoCall.camOn}
+                micOn={videoCall.micOn}
+                error={videoCall.error}
+                localStream={videoCall.localStream}
+                remoteStreams={videoCall.remoteStreams}
+                peerStates={videoCall.peerStates}
+                onStart={videoCall.startCall}
+                onStop={videoCall.stopCall}
+                onToggleCam={videoCall.toggleCam}
+                onToggleMic={videoCall.toggleMic}
+              />
+            </div>
+          ) : null}
+
+          <div
+            className={`game-page__panel ${mobileTab === 'chat' ? 'game-page__panel--active' : ''}`.trim()}
+          >
+            <ChatPanel
+              messages={displayMessages}
+              onSend={handleSendChat}
+              onHelp={handleHelp}
+              disabled={room.mode === 'solo' || room.settings?.chatEnabled === false}
+              hasQuestion={Boolean(currentQuestion)}
+            />
+          </div>
+        </aside>
+      </div>
+
+      <WarningModal warning={warningModal} onClose={() => setWarningModal(null)} />
+    </main>
+  );
+}

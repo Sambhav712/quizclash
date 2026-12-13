@@ -1,0 +1,15 @@
+.winner-banner {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+  border: 2px solid var(--player-color, var(--color-success));
+  font-size: var(--font-base);
+}
+
+.winner-banner--timeout {
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning);
+  border-color: var(--color-warning);
+}
+

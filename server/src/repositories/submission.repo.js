@@ -1,0 +1,16 @@
+import { Submission } from '../models/submission.model.js';
+
+export class SubmissionRepository {
+  async create(data) {
+    return Submission.create(data);
+  }
+
+  async findByRoomAndUser(roomId, userId) {
+    return Submission.find({ roomId, userId }).populate('questionId', 'topic difficulty timeLimitSec');
+  }
+
+  async findByRoom(roomId) {
+    return Submission.find({ roomId });
+  }
+}
+

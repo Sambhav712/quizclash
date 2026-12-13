@@ -1,0 +1,73 @@
+.scoreboard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.scoreboard__title {
+  font-size: var(--font-base);
+  font-weight: 800;
+}
+
+.scoreboard__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.scoreboard__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--player-color);
+  background-color: var(--color-bg);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.scoreboard__item:hover {
+  transform: translateX(2px);
+  box-shadow: var(--shadow-sm);
+}
+
+.scoreboard__item--out {
+  opacity: 0.5;
+}
+
+.scoreboard__rank {
+  font-family: var(--font-mono);
+  font-size: var(--font-sm);
+  font-weight: 800;
+  color: var(--color-text-muted);
+  min-width: 1.75rem;
+}
+
+.scoreboard__info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.scoreboard__name {
+  font-weight: 700;
+  font-size: var(--font-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scoreboard__meta {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  text-transform: capitalize;
+}
+
+.scoreboard__score {
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: var(--font-base);
+  color: var(--color-primary);
+}

@@ -1,0 +1,55 @@
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { env } from '../config/env.js';
+
+const REFRESH_COOKIE_NAME = 'qc_refresh_token';
+
+function getCookieOptions(cookiePath) {
+  return {
+    httpOnly: true,
+    secure: env.COOKIE_SECURE,
+    sameSite: env.COOKIE_SAMESITE,
+    path: cookiePath,
+    maxAge: env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000,
+  };
+}
+
+export function createAuthController(authService) {
+  const cookiePath = authService.getAuthCookiePath();
+
+  return {
+    signup: asyncHandler(async (req, res) => {
+      const { user, accessToken, refreshToken } = await authService.signup(
+        req.body,
+        req.get('user-agent') || ''
+      );
+      res.cookie(REFRESH_COOKIE_NAME, refreshToken, getCookieOptions(cookiePath));
+      res.status(201).json({ data: { user, accessToken } });
+    }),
+
+    login: asyncHandler(async (req, res) => {
+      const { user, accessToken, refreshToken } = await authService.login(
+        req.body,
+        req.get('user-agent') || ''
+      );
+      res.cookie(REFRESH_COOKIE_NAME, refreshToken, getCookieOptions(cookiePath));
+      res.json({ data: { user, accessToken } });
+    }),
+
+    refresh: asyncHandler(async (req, res) => {
+      const token = req.cookies?.[REFRESH_COOKIE_NAME];
+      const { user, accessToken, refreshToken } = await authService.refresh(
+        token,
+        req.get('user-agent') || ''
+      );
+      res.cookie(REFRESH_COOKIE_NAME, refreshToken, getCookieOptions(cookiePath));
+      res.json({ data: { user, accessToken } });
+    }),
+
+    logout: asyncHandler(async (req, res) => {
+      const token = req.cookies?.[REFRESH_COOKIE_NAME];
+      await authService.logout(token);
+      res.clearCookie(REFRESH_COOKIE_NAME, { path: cookiePath });
+      res.json({ data: { ok: true } });
+    }),
+  };
+}

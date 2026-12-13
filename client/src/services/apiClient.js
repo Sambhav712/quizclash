@@ -1,0 +1,60 @@
+import { useAuthStore } from '../store/authStore.js';
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL;
+
+let refreshPromise = null;
+
+async function refreshAccessToken() {
+  if (!refreshPromise) {
+    refreshPromise = fetch(`${API_BASE}/auth/refresh`, {
+      method: 'POST',
+      credentials: 'include',
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Refresh failed');
+        const json = await res.json();
+        useAuthStore.getState().setSession(json.data.user, json.data.accessToken);
+        return json.data.accessToken;
+      })
+      .catch((err) => {
+        useAuthStore.getState().clearSession();
+        throw err;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
+
+export async function apiRequest(path, options = {}, retryOnAuth = true) {
+  const token = useAuthStore.getState().accessToken;
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(options.headers || {}),
+  };
+
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers,
+    credentials: 'include',
+  });
+
+  if (res.status === 401 && retryOnAuth && !path.startsWith('/auth/')) {
+    try {
+      await refreshAccessToken();
+      return apiRequest(path, options, false);
+    } catch {
+      throw new Error('Session expired');
+    }
+  }
+
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const message = json?.error?.message || `Request failed (${res.status})`;
+    throw new Error(message);
+  }
+
+  return json.data;
+}

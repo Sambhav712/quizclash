@@ -47,7 +47,8 @@ export default function LoginPage() {
       <form className="stack-md" onSubmit={handleSubmit}>
         <Input
           id="login-username"
-          label={t('auth.username')}
+          label={t('auth.identifier')}
+          placeholder={t('auth.identifierPlaceholder')}
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           required

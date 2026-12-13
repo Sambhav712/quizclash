@@ -29,6 +29,10 @@ export class UserRepository {
     return User.findById(id);
   }
 
+  async updateById(id, update) {
+    return User.findByIdAndUpdate(id, update, { new: true });
+  }
+
   async incrementStats(userId, inc) {
     return User.updateOne({ _id: userId }, { $inc: inc });
   }

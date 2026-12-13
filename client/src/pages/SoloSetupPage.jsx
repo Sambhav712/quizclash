@@ -1,43 +1,80 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Play } from 'lucide-react';
 import { soloApi } from '../services/soloApi.js';
 import { usePublicConfig } from '../hooks/usePublicConfig.js';
 import { buildGamePath } from '../constants/routes.constants.js';
-import { Loader } from '../components/Loader.jsx';
 import { t } from '../i18n/index.js';
+import { PageHeader } from '../components/ui/PageHeader.jsx';
+import { Card } from '../components/ui/Card.jsx';
+import { Input, Select } from '../components/ui/Input.jsx';
+import { SearchBar } from '../components/ui/SearchBar.jsx';
+import { Button } from '../components/ui/Button.jsx';
+import { Skeleton } from '../components/ui/Feedback.jsx';
 import './SoloSetupPage.css';
+
+const DEFAULT_DIFFICULTIES = [
+  { key: 'easy', label: 'Easy' },
+  { key: 'medium', label: 'Medium' },
+  { key: 'hard', label: 'Hard' },
+];
+const DEFAULT_COUNTS = [3, 5, 10, 15];
 
 export default function SoloSetupPage() {
   const navigate = useNavigate();
   const { data: config, isLoading } = usePublicConfig();
 
   const topics = config?.topics || [];
-  const difficulties = config?.difficulties || [];
-  const questionCounts = config?.questionCountOptions || [];
+  const difficulties = config?.difficulties?.length ? config.difficulties : DEFAULT_DIFFICULTIES;
+  const questionCounts = config?.questionCountOptions?.length
+    ? config.questionCountOptions
+    : DEFAULT_COUNTS;
   const soloEnabled = config?.featureFlags?.soloModeEnabled !== false;
 
+  const [topicSearch, setTopicSearch] = useState('');
   const [topic, setTopic] = useState('');
-  const [difficulty, setDifficulty] = useState('');
-  const [totalQuestions, setTotalQuestions] = useState(0);
+  const [difficulty, setDifficulty] = useState('medium');
+  const [totalQuestions, setTotalQuestions] = useState(5);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  const filteredTopics = useMemo(() => {
+    const q = topicSearch.trim().toLowerCase();
+    if (!q) return topics;
+    return topics.filter((item) => item.name.toLowerCase().includes(q));
+  }, [topics, topicSearch]);
+
   useEffect(() => {
     if (!topic && topics.length > 0) setTopic(topics[0].name);
-    if (!difficulty && difficulties.length > 0) setDifficulty(difficulties[0].key);
-    if (!totalQuestions && questionCounts.length > 0) {
-      setTotalQuestions(config?.defaultQuestionCount || questionCounts[0]);
+    if (difficulties.length > 0 && !difficulties.some((d) => d.key === difficulty)) {
+      setDifficulty(difficulties[0].key);
+    }
+    if (config?.defaultQuestionCount) {
+      setTotalQuestions(config.defaultQuestionCount);
+    } else if (questionCounts.length > 0 && !questionCounts.includes(totalQuestions)) {
+      setTotalQuestions(questionCounts[0]);
     }
   }, [topics, difficulties, questionCounts, config, topic, difficulty, totalQuestions]);
 
-  if (isLoading) return <Loader label={t('app.loading')} />;
+  if (isLoading) {
+    return (
+      <main className="container page-shell">
+        <Skeleton className="solo-setup__skeleton" />
+      </main>
+    );
+  }
 
   const handleStart = async (e) => {
     e.preventDefault();
     setError('');
+    if (!topic.trim()) return;
     setLoading(true);
     try {
-      const data = await soloApi.start({ topic, difficulty, totalQuestions });
+      const data = await soloApi.start({
+        topic: topic.trim(),
+        difficulty: difficulty.trim(),
+        totalQuestions: Number(totalQuestions),
+      });
       navigate(buildGamePath(data.roomId));
     } catch (err) {
       setError(err.message);
@@ -47,69 +84,64 @@ export default function SoloSetupPage() {
   };
 
   return (
-    <main className="container page-shell">
-      <section className="card solo-setup__card">
-        <h1>{t('solo.title')}</h1>
-        <p className="text-muted">{t('solo.subtitle')}</p>
+    <main className="container page-shell solo-setup">
+      <PageHeader title={t('solo.title')} subtitle={t('solo.subtitle')} />
 
-        {!soloEnabled ? (
-          <p className="error-text">{t('solo.disabled')}</p>
-        ) : topics.length === 0 || difficulties.length === 0 ? (
-          <p className="text-muted">{t('dashboard.emptyConfig')}</p>
-        ) : (
+      {!soloEnabled ? (
+        <Card>
+          <p className="error-text" role="alert">
+            {t('solo.disabled')}
+          </p>
+        </Card>
+      ) : (
+        <Card className="solo-setup__card">
           <form className="stack-md" onSubmit={handleStart}>
-            <div className="field">
-              <label htmlFor="solo-topic" className="field__label">
-                {t('dashboard.topic')}
-              </label>
-              <select
+            {topics.length > 0 ? (
+              <div className="stack-sm">
+                <SearchBar
+                  id="solo-topic-search"
+                  value={topicSearch}
+                  onChange={setTopicSearch}
+                  placeholder={t('solo.searchTopic')}
+                />
+                <Select
+                  id="solo-topic"
+                  label={t('dashboard.topic')}
+                  value={topic}
+                  onChange={(e) => setTopic(e.target.value)}
+                  options={filteredTopics.map((item) => ({
+                    value: item.name,
+                    label: item.name,
+                  }))}
+                />
+              </div>
+            ) : (
+              <Input
                 id="solo-topic"
-                className="field__input"
+                label={t('dashboard.topic')}
+                placeholder={t('dashboard.topicPlaceholder')}
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
-              >
-                {topics.map((item) => (
-                  <option key={item.id} value={item.name}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+                required
+              />
+            )}
 
-            <div className="field">
-              <label htmlFor="solo-difficulty" className="field__label">
-                {t('dashboard.difficulty')}
-              </label>
-              <select
+            <div className="solo-setup__row">
+              <Select
                 id="solo-difficulty"
-                className="field__input"
+                label={t('dashboard.difficulty')}
                 value={difficulty}
                 onChange={(e) => setDifficulty(e.target.value)}
-              >
-                {difficulties.map((d) => (
-                  <option key={d.key} value={d.key}>
-                    {d.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+                options={difficulties.map((d) => ({ value: d.key, label: d.label }))}
+              />
 
-            <div className="field">
-              <label htmlFor="solo-count" className="field__label">
-                {t('dashboard.questions')}
-              </label>
-              <select
+              <Select
                 id="solo-count"
-                className="field__input"
+                label={t('dashboard.questions')}
                 value={totalQuestions}
                 onChange={(e) => setTotalQuestions(Number(e.target.value))}
-              >
-                {questionCounts.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+                options={questionCounts.map((c) => ({ value: c, label: String(c) }))}
+              />
             </div>
 
             {error ? (
@@ -118,12 +150,19 @@ export default function SoloSetupPage() {
               </p>
             ) : null}
 
-            <button type="submit" className="btn btn--primary" disabled={loading}>
-              {loading ? t('solo.starting') : t('solo.start')}
-            </button>
+            <div>
+              <Button
+                type="submit"
+                size="lg"
+                loading={loading}
+                iconLeft={<Play size={17} aria-hidden="true" />}
+              >
+                {loading ? t('solo.starting') : t('solo.start')}
+              </Button>
+            </div>
           </form>
-        )}
-      </section>
+        </Card>
+      )}
     </main>
   );
 }

@@ -13,6 +13,7 @@ export const ROUTES = Object.freeze({
   RESULT: '/room/:id/result',
   REPORT: '/room/:id/report',
   WRONG_QUESTIONS: '/wrong-questions',
+  FRIENDS: '/friends',
   PROFILE: '/profile',
   LEADERBOARD: '/leaderboard',
 

@@ -1,9 +1,20 @@
+.solo-setup__skeleton {
+  height: 220px;
+}
+
 .solo-setup__card {
-  max-width: 32rem;
   width: 100%;
-  margin-inline: auto;
-  display: flex;
-  flex-direction: column;
+  max-width: 48rem;
+}
+
+.solo-setup__row {
+  display: grid;
+  grid-template-columns: 1fr;
   gap: var(--space-4);
 }
 
+@media (min-width: 640px) {
+  .solo-setup__row {
+    grid-template-columns: 1fr 1fr;
+  }
+}

@@ -20,6 +20,7 @@ import { PresenceService } from './services/presence.service.js';
 import { ChatService } from './services/chat.service.js';
 import { SummaryService } from './services/summary.service.js';
 import { WrongQuestionService } from './services/wrongQuestion.service.js';
+import { SocialService } from './services/social.service.js';
 import { GameEngine } from './services/game.engine.js';
 import { RoundScheduler } from './jobs/queues.js';
 
@@ -47,6 +48,7 @@ export function createContainer() {
   const chatService = new ChatService(settingsService);
   const summaryService = new SummaryService(roomRepo, roomPlayerRepo, submissionRepo, aiClient);
   const wrongQuestionService = new WrongQuestionService(wrongQuestionRepo, questionRepo);
+  const socialService = new SocialService();
   const scheduler = new RoundScheduler();
 
   const gameEngine = new GameEngine({
@@ -91,6 +93,7 @@ export function createContainer() {
       chatService,
       summaryService,
       wrongQuestionService,
+      socialService,
       gameEngine,
       scheduler,
     },

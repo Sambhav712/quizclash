@@ -10,6 +10,7 @@ import { createWrongQuestionController } from '../controllers/wrongQuestion.cont
 import { createAdminController } from '../controllers/admin.controller.js';
 import { createConfigController } from '../controllers/config.controller.js';
 import { createReportController } from '../controllers/report.controller.js';
+import { createSocialController } from '../controllers/social.controller.js';
 
 import { createAuthRoutes } from './auth.routes.js';
 import { createUserRoutes } from './user.routes.js';
@@ -19,6 +20,7 @@ import { createWrongQuestionRoutes } from './wrongQuestion.routes.js';
 import { createAdminRoutes } from './admin.routes.js';
 import { createConfigRoutes } from './config.routes.js';
 import { createReportRoutes } from './report.routes.js';
+import { createSocialRoutes } from './social.routes.js';
 
 export function createRootRouter(container) {
   const root = Router();
@@ -51,10 +53,12 @@ export function createRootRouter(container) {
     container.services.auditService
   );
   const reportController = createReportController();
+  const socialController = createSocialController(container.services.socialService);
 
   api.use(createConfigRoutes(configController));
   api.use(API_ROUTES.AUTH_BASE, createAuthRoutes(authController));
   api.use(createUserRoutes(userController));
+  api.use(API_ROUTES.SOCIAL_BASE, createSocialRoutes(socialController));
   api.use(API_ROUTES.ROOMS_BASE, createRoomRoutes(roomController));
   api.use(API_ROUTES.SOLO_BASE, createSoloRoutes(soloController));
   api.use(API_ROUTES.WRONG_QUESTIONS_BASE, createWrongQuestionRoutes(wrongQuestionController));

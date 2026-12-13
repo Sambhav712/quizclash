@@ -9,6 +9,8 @@ export const useAuthStore = create((set) => ({
   setSession: (user, accessToken) =>
     set({ user, accessToken, isBootstrapping: false }),
 
+  setUser: (user) => set({ user }),
+
   clearSession: () =>
     set({ user: null, accessToken: null, isBootstrapping: false }),
 

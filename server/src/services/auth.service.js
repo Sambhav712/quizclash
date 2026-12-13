@@ -244,6 +244,8 @@ export class AuthService {
       username: user.username,
       avatar: user.avatar,
       color: user.color,
+      bio: user.bio || '',
+      emailVerified: Boolean(user.emailVerified),
       role: user.role,
       banned: Boolean(user.banned),
       stats: user.stats,

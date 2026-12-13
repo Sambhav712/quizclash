@@ -54,5 +54,11 @@ export const authApi = {
     }),
 
   me: () => apiRequest('/me'),
+
+  updateMe: (payload) =>
+    apiRequest('/me', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
 };
 

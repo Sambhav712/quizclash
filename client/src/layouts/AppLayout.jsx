@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { BookOpen, Home, Play, Trophy, User } from 'lucide-react';
+import { BookOpen, Home, Play, Trophy, User, Users } from 'lucide-react';
 import { ROUTES } from '../constants/routes.constants.js';
 import { t } from '../i18n/index.js';
 import './AppLayout.css';
@@ -8,6 +8,7 @@ const APP_NAV_ITEMS = [
   { to: ROUTES.DASHBOARD, labelKey: 'nav.dashboard', icon: Home, end: true },
   { to: ROUTES.SOLO_SETUP, labelKey: 'nav.solo', icon: Play },
   { to: ROUTES.WRONG_QUESTIONS, labelKey: 'nav.wrongList', icon: BookOpen },
+  { to: ROUTES.FRIENDS, labelKey: 'nav.friends', icon: Users },
   { to: ROUTES.LEADERBOARD, labelKey: 'nav.leaderboard', icon: Trophy },
   { to: ROUTES.PROFILE, labelKey: 'nav.profile', icon: User },
 ];

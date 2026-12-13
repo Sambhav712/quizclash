@@ -5,7 +5,7 @@ import { env } from '../config/env.js';
 import { RefreshToken } from '../models/refreshToken.model.js';
 import { EmailToken } from '../models/emailToken.model.js';
 import { logger } from '../config/logger.js';
-import { AuthError, ConflictError, ForbiddenError, ValidationError } from '../utils/AppError.js';
+import { AuthError, ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/AppError.js';
 import { generateRandomToken, sha256 } from '../utils/hash.js';
 import { API_ROUTES } from '../constants/routes.constants.js';
 
@@ -94,8 +94,13 @@ export class AuthService {
 
   async forgotPassword(email) {
     const user = await this.userRepo.findByEmail(email);
-    if (!user || user.banned) return;
-    await this.createAndSendEmailToken(user, 'reset_password', 30);
+    if (!user || user.banned) {
+      throw new NotFoundError('No active account found with that email');
+    }
+    const result = await this.createAndSendEmailToken(user, 'reset_password', 30);
+    if (!result?.sent) {
+      throw new ValidationError('Unable to send reset email right now. Please try again later.');
+    }
   }
 
   async resendVerification(email) {

@@ -134,12 +134,16 @@ export default function LandingPage() {
 
           <div className="landing__stats landing__hero-reveal">
             <div className="landing__stat">
-              <strong>{topicCount > 0 ? topicCount : '—'}</strong>
-              <span>{t('landing.stats.topicsLabel')}</span>
+              <strong>{topicCount > 0 ? topicCount : '15–120s'}</strong>
+              <span>
+                {topicCount > 0 ? t('landing.stats.topicsLabel') : 'Adaptive Timers'}
+              </span>
             </div>
             <div className="landing__stat">
-              <strong>{countOptions > 0 ? `${countOptions} Qs` : '—'}</strong>
-              <span>{t('landing.stats.questionsLabel')}</span>
+              <strong>{countOptions > 0 ? `${countOptions} Qs` : 'E2EE'}</strong>
+              <span>
+                {countOptions > 0 ? t('landing.stats.questionsLabel') : 'Encrypted Chat'}
+              </span>
             </div>
             <div className="landing__stat">
               <strong>{modesCount}</strong>

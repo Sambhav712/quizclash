@@ -312,13 +312,18 @@
 
 @media (min-width: 1024px) {
   .landing {
-    gap: var(--space-20);
-    padding-block: var(--space-12) var(--space-8);
+    gap: var(--space-16);
+    padding-block: var(--space-10) var(--space-8);
   }
 
   .landing__hero {
-    grid-template-columns: 1.15fr 0.85fr;
-    gap: var(--space-10);
+    grid-template-columns: minmax(0, 1.2fr) minmax(360px, 0.8fr);
+    gap: var(--space-12);
+    min-height: calc(78vh - var(--navbar-height));
+  }
+
+  .landing__subtitle {
+    max-width: 44rem;
   }
 
   .landing__steps-grid,

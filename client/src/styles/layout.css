@@ -2,7 +2,7 @@
   width: 100%;
   max-width: var(--container-max);
   margin-inline: auto;
-  padding-inline: var(--space-4);
+  padding-inline: clamp(1rem, 3vw, 3.5rem);
 }
 
 .container--narrow {
@@ -175,6 +175,6 @@
 
 @media (min-width: 768px) {
   .container {
-    padding-inline: var(--space-6);
+    padding-inline: clamp(1.5rem, 3.5vw, 4rem);
   }
 }

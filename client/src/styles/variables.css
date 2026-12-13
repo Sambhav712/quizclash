@@ -59,8 +59,8 @@
   --radius-full: 9999px;
 
   /* Layout */
-  --container-max: 78rem;
-  --container-narrow: 56rem;
+  --container-max: 100%;
+  --container-narrow: 72rem;
   --sidebar-width: 248px;
   --navbar-height: 64px;
   --bottom-bar-height: 64px;

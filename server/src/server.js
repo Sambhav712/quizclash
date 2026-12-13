@@ -18,7 +18,7 @@ async function bootstrap() {
   const io = initSocketServer(httpServer, container);
   const worker = startWorker(container.services.gameEngine);
 
-  httpServer.listen(env.PORT, () => {
+  httpServer.listen(env.PORT, '0.0.0.0', () => {
     logger.info({ port: env.PORT, env: env.NODE_ENV }, 'QuizClash server listening');
   });
 

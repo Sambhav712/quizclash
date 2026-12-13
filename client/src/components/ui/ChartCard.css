@@ -1,0 +1,68 @@
+.qc-chart-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.qc-chart-card__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.qc-chart-card__title {
+  font-size: var(--text-h4);
+}
+
+.qc-chart-card__subtitle {
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+}
+
+.qc-chart-card__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.qc-area-chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.qc-area-chart__svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.qc-area-chart__fill {
+  fill: var(--color-primary-soft);
+}
+
+.qc-area-chart__line {
+  fill: none;
+  stroke: var(--color-primary);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.qc-area-chart__dot {
+  fill: var(--color-surface-solid);
+  stroke: var(--color-primary);
+  stroke-width: 2;
+}
+
+.qc-area-chart__labels {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+

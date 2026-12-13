@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Mic, MicOff, PhoneOff, Video, VideoOff } from 'lucide-react';
+import { Mic, MicOff, Video, VideoOff } from 'lucide-react';
 import { PlayerAvatar } from './PlayerAvatar.jsx';
 import { Button } from './ui/Button.jsx';
 import { t } from '../i18n/index.js';
@@ -71,33 +71,22 @@ export function VideoGrid({
   return (
     <section className="video-grid" aria-label={t('game.videoTab')}>
       <div className="video-grid__controls">
-        {!inCall ? (
-          <Button variant="primary" size="sm" onClick={onStart} iconLeft={<Video size={14} />}>
-            {t('game.videoJoin')}
-          </Button>
-        ) : (
-          <>
-            <Button
-              variant={camOn ? 'secondary' : 'danger'}
-              size="sm"
-              onClick={onToggleCam}
-              iconLeft={camOn ? <Video size={14} /> : <VideoOff size={14} />}
-            >
-              {camOn ? t('game.videoCamOn') : t('game.videoCamOff')}
-            </Button>
-            <Button
-              variant={micOn ? 'secondary' : 'danger'}
-              size="sm"
-              onClick={onToggleMic}
-              iconLeft={micOn ? <Mic size={14} /> : <MicOff size={14} />}
-            >
-              {micOn ? t('game.videoMicOn') : t('game.videoMicOff')}
-            </Button>
-            <Button variant="danger" size="sm" onClick={onStop} iconLeft={<PhoneOff size={14} />}>
-              {t('game.videoLeave')}
-            </Button>
-          </>
-        )}
+        <Button
+          variant={camOn ? 'primary' : 'secondary'}
+          size="sm"
+          onClick={onToggleCam}
+          iconLeft={camOn ? <Video size={14} /> : <VideoOff size={14} />}
+        >
+          {camOn ? t('game.videoCamOn') : t('game.videoCamOff')}
+        </Button>
+        <Button
+          variant={micOn ? 'primary' : 'secondary'}
+          size="sm"
+          onClick={onToggleMic}
+          iconLeft={micOn ? <Mic size={14} /> : <MicOff size={14} />}
+        >
+          {micOn ? t('game.videoMicOn') : t('game.videoMicOff')}
+        </Button>
       </div>
 
       {error ? (

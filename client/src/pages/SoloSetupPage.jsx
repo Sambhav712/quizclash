@@ -135,12 +135,15 @@ export default function SoloSetupPage() {
                 options={difficulties.map((d) => ({ value: d.key, label: d.label }))}
               />
 
-              <Select
+              <Input
                 id="solo-count"
+                type="number"
+                min={1}
+                max={100}
                 label={t('dashboard.questions')}
                 value={totalQuestions}
-                onChange={(e) => setTotalQuestions(Number(e.target.value))}
-                options={questionCounts.map((c) => ({ value: c, label: String(c) }))}
+                onChange={(e) => setTotalQuestions(Math.max(1, Math.min(100, Number(e.target.value) || 1)))}
+                required
               />
             </div>
 

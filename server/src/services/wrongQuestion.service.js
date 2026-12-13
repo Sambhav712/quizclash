@@ -25,6 +25,7 @@ export class WrongQuestionService {
                 topic: q.topic,
                 category: q.category,
                 difficulty: q.difficulty,
+                timeLimitSec: q.timeLimitSec || 30,
                 text: q.text,
                 options: q.options,
               }

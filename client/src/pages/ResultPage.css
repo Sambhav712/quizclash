@@ -91,3 +91,9 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+.result-page__table-user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}

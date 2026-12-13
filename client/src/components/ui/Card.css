@@ -73,3 +73,27 @@
   line-height: 1.1;
 }
 
+
+.qc-stat__value {
+  font-variant-numeric: tabular-nums;
+}
+
+.qc-stat__trend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+}
+
+.qc-stat__trend--up {
+  color: var(--color-success);
+}
+
+.qc-stat__trend--down {
+  color: var(--color-danger);
+}
+
+.qc-stat__trend--neutral {
+  color: var(--color-text-muted);
+}

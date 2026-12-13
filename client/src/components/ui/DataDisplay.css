@@ -91,3 +91,28 @@
   color: var(--color-text-muted);
 }
 
+
+.qc-table thead th {
+  position: sticky;
+  top: 0;
+  background-color: var(--color-surface-solid);
+  z-index: 1;
+}
+
+.qc-table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.qc-table td {
+  font-variant-numeric: tabular-nums;
+}

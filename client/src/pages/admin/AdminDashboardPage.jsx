@@ -1,67 +1,81 @@
 import { useQuery } from '@tanstack/react-query';
 import { adminApi } from '../../services/adminApi.js';
-import { Loader } from '../../components/Loader.jsx';
 import { t } from '../../i18n/index.js';
+import { PageHeader } from '../../components/ui/PageHeader.jsx';
+import { Card, StatCard } from '../../components/ui/Card.jsx';
+import { BarChart, DataTable } from '../../components/ui/DataDisplay.jsx';
+import { Button } from '../../components/ui/Button.jsx';
+import { ErrorState, Skeleton } from '../../components/ui/Feedback.jsx';
 import './AdminPages.css';
 
 export default function AdminDashboardPage() {
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['admin-analytics'],
     queryFn: adminApi.getAnalytics,
   });
 
-  if (isLoading) return <Loader label={t('app.loading')} />;
-  if (error) return <p className="error-text">{error.message}</p>;
+  if (isLoading) {
+    return (
+      <div className="stack-md">
+        <Skeleton className="admin-page__skeleton" />
+      </div>
+    );
+  }
+  if (error) {
+    return (
+      <ErrorState
+        title={t('app.errorTitle')}
+        message={error.message}
+        action={
+          <Button variant="secondary" onClick={() => refetch()}>
+            {t('app.retry')}
+          </Button>
+        }
+      />
+    );
+  }
   if (!data) return null;
 
   const stats = [
-    { label: t('admin.analytics.users'), value: data.totalUsers },
-    { label: t('admin.analytics.rooms'), value: data.totalRooms },
-    { label: t('admin.analytics.liveRooms'), value: data.liveRooms },
-    { label: t('admin.analytics.questions'), value: data.totalQuestions },
-    { label: t('admin.analytics.openReports'), value: data.openReports },
-    { label: t('admin.analytics.aiCalls'), value: data.aiCalls },
+    { label: t('admin.analytics.users'), value: data.totalUsers ?? 0 },
+    { label: t('admin.analytics.rooms'), value: data.totalRooms ?? 0 },
+    { label: t('admin.analytics.liveRooms'), value: data.liveRooms ?? 0, accent: 'secondary' },
+    { label: t('admin.analytics.questions'), value: data.totalQuestions ?? 0 },
+    { label: t('admin.analytics.openReports'), value: data.openReports ?? 0, accent: 'warning' },
+    { label: t('admin.analytics.aiCalls'), value: data.aiCalls ?? 0 },
+  ];
+
+  const topicRows = data.topicAccuracy || [];
+  const columns = [
+    { key: 'topic', label: t('dashboard.topic'), sortable: true },
+    { key: 'accuracy', label: t('result.accuracy'), sortable: true, render: (r) => `${r.accuracy}%` },
+    { key: 'total', label: t('dashboard.questions'), sortable: true },
   ];
 
   return (
     <div className="stack-md">
-      <h1>{t('admin.analytics.title')}</h1>
+      <PageHeader title={t('admin.analytics.title')} />
 
       <div className="admin-page__grid">
         {stats.map((s) => (
-          <section key={s.label} className="card admin-page__stat">
-            <span className="text-muted">{s.label}</span>
-            <strong className="admin-page__stat-value">{s.value}</strong>
-          </section>
+          <StatCard key={s.label} label={s.label} value={s.value} accent={s.accent || 'primary'} />
         ))}
       </div>
 
-      <section className="card stack-md">
-        <h2>{t('admin.analytics.topicAccuracy')}</h2>
-        {data.topicAccuracy?.length > 0 ? (
-          <table className="admin-page__table">
-            <thead>
-              <tr>
-                <th className="admin-page__cell">{t('dashboard.topic')}</th>
-                <th className="admin-page__cell">{t('result.accuracy')}</th>
-                <th className="admin-page__cell">{t('dashboard.questions')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.topicAccuracy.map((row) => (
-                <tr key={row.topic}>
-                  <td className="admin-page__cell">{row.topic}</td>
-                  <td className="admin-page__cell">{row.accuracy}%</td>
-                  <td className="admin-page__cell">{row.total}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <Card className="stack-md">
+        <h4>{t('admin.analytics.topicAccuracy')}</h4>
+        {topicRows.length > 0 ? (
+          <>
+            <BarChart
+              items={topicRows.map((row) => ({ label: row.topic, value: row.accuracy }))}
+              valueSuffix="%"
+            />
+            <DataTable columns={columns} rows={topicRows} />
+          </>
         ) : (
           <p className="text-muted">{t('wrong.empty')}</p>
         )}
-      </section>
+      </Card>
     </div>
   );
 }
-

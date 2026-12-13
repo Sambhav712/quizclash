@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Award, CheckCircle2, Flame, ShieldAlert, Trophy } from 'lucide-react';
+import { Award, CheckCircle2, Flame, ShieldAlert, Trophy, Zap } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth.js';
 import { authApi } from '../services/authApi.js';
 import { useAuthStore } from '../store/authStore.js';
@@ -7,11 +7,14 @@ import { t } from '../i18n/index.js';
 import { PageHeader } from '../components/ui/PageHeader.jsx';
 import { Card, StatCard } from '../components/ui/Card.jsx';
 import { Avatar } from '../components/ui/Avatar.jsx';
+import { Badge } from '../components/ui/Badge.jsx';
+import { BadgeCard } from '../components/ui/BadgeCard.jsx';
+import { ProgressBar } from '../components/ui/Progress.jsx';
+import { Tabs } from '../components/ui/Tabs.jsx';
 import { Input, Textarea } from '../components/ui/Input.jsx';
 import { Toggle } from '../components/ui/Controls.jsx';
 import { Button } from '../components/ui/Button.jsx';
 import { ConfirmDialog } from '../components/ui/Modal.jsx';
-import { EmptyState } from '../components/ui/Feedback.jsx';
 import './ProfilePage.css';
 
 const COLOR_SWATCHES = ['#0284c7', '#0d9488', '#15803d', '#ea580c', '#dc2626', '#1e293b'];
@@ -19,6 +22,7 @@ const COLOR_SWATCHES = ['#0284c7', '#0d9488', '#15803d', '#ea580c', '#dc2626', '
 export default function ProfilePage({ isDark, onToggleTheme }) {
   const { user, logout } = useAuth();
   const setUser = useAuthStore((s) => s.setUser);
+  const [activeTab, setActiveTab] = useState('account');
   const [username, setUsername] = useState(user?.username || '');
   const [bio, setBio] = useState(user?.bio || '');
   const [color, setColor] = useState(user?.color || COLOR_SWATCHES[0]);
@@ -26,6 +30,7 @@ export default function ProfilePage({ isDark, onToggleTheme }) {
   const [saveError, setSaveError] = useState('');
   const [savedNotice, setSavedNotice] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [showOnLeaderboard, setShowOnLeaderboard] = useState(true);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const wins = user?.stats?.wins ?? 0;
@@ -33,6 +38,36 @@ export default function ProfilePage({ isDark, onToggleTheme }) {
   const correct = user?.stats?.correct ?? 0;
   const wrong = user?.stats?.wrong ?? 0;
   const accuracy = correct + wrong > 0 ? Math.round((correct / (correct + wrong)) * 100) : 0;
+  const xp = correct * 10 + wins * 25;
+  const level = Math.floor(xp / 100) + 1;
+  const levelProgress = xp % 100;
+
+  const achievements = [
+    {
+      key: 'first-win',
+      title: 'First Victory',
+      description: 'Win your first live quiz match',
+      unlocked: wins >= 1,
+      progress: Math.min(100, wins * 100),
+      icon: <Trophy size={18} aria-hidden="true" />,
+    },
+    {
+      key: 'ten-games',
+      title: 'Consistent Racer',
+      description: 'Complete 10 quiz matches',
+      unlocked: played >= 10,
+      progress: Math.min(100, Math.round((played / 10) * 100)),
+      icon: <Flame size={18} aria-hidden="true" />,
+    },
+    {
+      key: 'sharp-mind',
+      title: 'Sharp Accuracy',
+      description: 'Answer 25 questions correctly',
+      unlocked: correct >= 25,
+      progress: Math.min(100, Math.round((correct / 25) * 100)),
+      icon: <Zap size={18} aria-hidden="true" />,
+    },
+  ];
 
   const handleSaveProfile = async (e) => {
     e.preventDefault();
@@ -58,126 +93,169 @@ export default function ProfilePage({ isDark, onToggleTheme }) {
     <main className="container page-shell profile-page">
       <PageHeader title={t('profile.title')} subtitle={t('profile.subtitle')} />
 
+      <Card className="profile-page__header-card">
+        <div className="profile-page__identity">
+          <Avatar name={username || user?.username} color={color} size="lg" />
+          <div className="stack-sm">
+            <div className="profile-page__name-row">
+              <h3>{user?.username}</h3>
+              <Badge variant="primary">Lv. {level}</Badge>
+            </div>
+            <span className="text-muted">{user?.email}</span>
+          </div>
+        </div>
+        <div className="profile-page__xp">
+          <div className="profile-page__xp-meta">
+            <span>XP {xp}</span>
+            <span>{levelProgress}%</span>
+          </div>
+          <ProgressBar value={levelProgress} label={`Level ${level}`} />
+        </div>
+      </Card>
+
+      <section className="profile-page__stats">
+        <StatCard label={t('dashboard.statPlayed')} value={played} icon={<Flame size={16} />} />
+        <StatCard label={t('dashboard.statWins')} value={wins} icon={<Trophy size={16} />} />
+        <StatCard
+          label={t('dashboard.statAccuracy')}
+          value={accuracy}
+          suffix="%"
+          accent="success"
+          icon={<CheckCircle2 size={16} />}
+        />
+        <StatCard
+          label={t('dashboard.statCorrect')}
+          value={correct}
+          accent="secondary"
+          icon={<Award size={16} />}
+        />
+      </section>
+
       <div className="profile-page__grid">
         <Card className="stack-md">
-          <div className="profile-page__identity">
-            <Avatar name={username || user?.username} color={color} size="lg" />
-            <div className="stack-sm">
-              <h3>{user?.username}</h3>
-              <span className="text-muted">{user?.email}</span>
-            </div>
-          </div>
+          <Tabs
+            label={t('profile.title')}
+            activeKey={activeTab}
+            onChange={setActiveTab}
+            items={[
+              { key: 'account', label: t('profile.accountTitle') },
+              { key: 'appearance', label: t('profile.appearanceTitle') },
+              { key: 'privacy', label: t('profile.privacyTitle') },
+            ]}
+          />
 
-          <form className="stack-md" onSubmit={handleSaveProfile}>
-            <Input
-              id="profile-username"
-              label={t('auth.username')}
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              minLength={3}
-              maxLength={24}
-              required
-            />
+          {activeTab === 'account' ? (
+            <form className="stack-md" onSubmit={handleSaveProfile}>
+              <Input
+                id="profile-username"
+                label={t('auth.username')}
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                minLength={3}
+                maxLength={24}
+                required
+              />
 
-            <Textarea
-              id="profile-bio"
-              label={t('profile.bioLabel')}
-              placeholder={t('profile.bioPlaceholder')}
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              maxLength={160}
-              rows={3}
-            />
+              <Textarea
+                id="profile-bio"
+                label={t('profile.bioLabel')}
+                placeholder={t('profile.bioPlaceholder')}
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                maxLength={160}
+                rows={3}
+              />
 
-            <div className="stack-sm">
-              <span className="field__label">{t('profile.colorLabel')}</span>
-              <div className="profile-page__swatches">
-                {COLOR_SWATCHES.map((hex) => (
-                  <button
-                    key={hex}
-                    type="button"
-                    aria-label={hex}
-                    className={`profile-page__swatch ${color === hex ? 'profile-page__swatch--active' : ''}`.trim()}
-                    style={{ '--player-color': hex }}
-                    onClick={() => setColor(hex)}
-                  />
-                ))}
+              <div className="stack-sm">
+                <span className="field__label">{t('profile.colorLabel')}</span>
+                <div className="profile-page__swatches">
+                  {COLOR_SWATCHES.map((hex) => (
+                    <button
+                      key={hex}
+                      type="button"
+                      aria-label={hex}
+                      className={`profile-page__swatch ${color === hex ? 'profile-page__swatch--active' : ''}`.trim()}
+                      style={{ '--player-color': hex }}
+                      onClick={() => setColor(hex)}
+                    />
+                  ))}
+                </div>
               </div>
-            </div>
 
-            {saveError ? (
-              <p className="error-text" role="alert">
-                {saveError}
-              </p>
-            ) : null}
-            {savedNotice ? (
-              <p className="profile-page__notice" role="status">
-                {t('profile.savedNotice')}
-              </p>
-            ) : null}
+              {saveError ? (
+                <p className="error-text" role="alert">
+                  {saveError}
+                </p>
+              ) : null}
+              {savedNotice ? (
+                <p className="profile-page__notice" role="status">
+                  {t('profile.savedNotice')}
+                </p>
+              ) : null}
 
-            <div>
-              <Button type="submit" loading={saving}>
-                {t('app.save')}
-              </Button>
-            </div>
-          </form>
-        </Card>
+              <div>
+                <Button type="submit" loading={saving}>
+                  {t('app.save')}
+                </Button>
+              </div>
+            </form>
+          ) : null}
 
-        <div className="stack-md">
-          <Card className="stack-md">
-            <h3>{t('profile.statsTitle')}</h3>
-            <div className="profile-page__stats">
-              <StatCard label={t('dashboard.statWins')} value={wins} icon={<Trophy size={16} />} />
-              <StatCard label={t('dashboard.statPlayed')} value={played} icon={<Flame size={16} />} />
-              <StatCard
-                label={t('dashboard.statAccuracy')}
-                value={accuracy}
-                suffix="%"
-                accent="success"
-                icon={<CheckCircle2 size={16} />}
+          {activeTab === 'appearance' ? (
+            <div className="stack-md">
+              <Toggle
+                id="profile-theme-toggle"
+                label={t('profile.themeLabel')}
+                hint={isDark ? t('app.themeToLight') : t('app.themeToDark')}
+                checked={isDark}
+                onChange={onToggleTheme}
+              />
+              <Toggle
+                id="profile-sound-toggle"
+                label={t('profile.soundLabel')}
+                hint={t('profile.soundHint')}
+                checked={soundEnabled}
+                onChange={setSoundEnabled}
               />
             </div>
-          </Card>
+          ) : null}
 
-          <Card className="stack-md">
-            <h3>{t('profile.appearanceTitle')}</h3>
-            <Toggle
-              id="profile-theme-toggle"
-              label={t('profile.themeLabel')}
-              hint={isDark ? t('app.themeToLight') : t('app.themeToDark')}
-              checked={isDark}
-              onChange={onToggleTheme}
-            />
-            <Toggle
-              id="profile-sound-toggle"
-              label={t('profile.soundLabel')}
-              hint={t('profile.soundHint')}
-              checked={soundEnabled}
-              onChange={setSoundEnabled}
-            />
-          </Card>
-
-          <Card className="stack-md">
-            <h3>{t('profile.badgesTitle')}</h3>
-            <EmptyState
-              icon={<Award size={22} aria-hidden="true" />}
-              title={t('profile.badgesTitle')}
-              description={t('profile.badgesEmpty')}
-            />
-          </Card>
-
-          <Card className="stack-md profile-page__danger">
-            <h3>
-              <ShieldAlert size={18} aria-hidden="true" /> {t('profile.privacyTitle')}
-            </h3>
-            <div>
-              <Button variant="danger" onClick={() => setDeleteOpen(true)}>
-                {t('profile.deleteAccount')}
-              </Button>
+          {activeTab === 'privacy' ? (
+            <div className="stack-md">
+              <Toggle
+                id="profile-lb-visibility"
+                label={t('leaderboard.title')}
+                hint={t('leaderboard.subtitle')}
+                checked={showOnLeaderboard}
+                onChange={setShowOnLeaderboard}
+              />
+              <div className="profile-page__danger">
+                <h4>
+                  <ShieldAlert size={16} aria-hidden="true" /> {t('profile.privacyTitle')}
+                </h4>
+                <Button variant="danger" onClick={() => setDeleteOpen(true)}>
+                  {t('profile.deleteAccount')}
+                </Button>
+              </div>
             </div>
-          </Card>
-        </div>
+          ) : null}
+        </Card>
+
+        <Card className="stack-md">
+          <h4>{t('profile.badgesTitle')}</h4>
+          <div className="stack-sm">
+            {achievements.map((item) => (
+              <BadgeCard
+                key={item.key}
+                title={item.title}
+                description={item.description}
+                unlocked={item.unlocked}
+                progress={item.progress}
+                icon={item.icon}
+              />
+            ))}
+          </div>
+        </Card>
       </div>
 
       <ConfirmDialog

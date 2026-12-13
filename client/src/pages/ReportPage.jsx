@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, Clock, Target, TrendingUp } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Clock, Printer, Target, TrendingUp } from 'lucide-react';
 import { roomApi } from '../services/roomApi.js';
 import { buildResultPath, ROUTES } from '../constants/routes.constants.js';
 import { formatMs } from '../utils/formatTime.js';
@@ -11,6 +11,12 @@ import { BarChart } from '../components/ui/DataDisplay.jsx';
 import { Badge } from '../components/ui/Badge.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/ui/Feedback.jsx';
 import './ReportPage.css';
+
+function getStatusVariant(status) {
+  if (status === 'fast' || status === 'optimal') return 'success';
+  if (status === 'slow') return 'warning';
+  return 'danger';
+}
 
 export default function ReportPage() {
   const { id: roomId } = useParams();
@@ -48,6 +54,7 @@ export default function ReportPage() {
   const strengths = Array.isArray(summary.strengths) ? summary.strengths : [];
   const weaknesses = Array.isArray(summary.weakAreas) ? summary.weakAreas : [];
   const tips = Array.isArray(summary.recommendations) ? summary.recommendations : [];
+  const breakdown = Array.isArray(data.questionBreakdown) ? data.questionBreakdown : [];
 
   return (
     <main className="container page-shell report-page">
@@ -57,6 +64,9 @@ export default function ReportPage() {
         subtitle={summary.headline || t('report.subtitle')}
         actions={
           <>
+            <Button variant="secondary" onClick={() => window.print()} iconLeft={<Printer size={16} />}>
+              Print
+            </Button>
             <Link to={buildResultPath(roomId)} className="btn btn--secondary">
               <ArrowLeft size={16} aria-hidden="true" />
               <span>{t('report.backToResults')}</span>
@@ -139,7 +149,36 @@ export default function ReportPage() {
           )}
         </Card>
       </div>
+
+      {breakdown.length > 0 ? (
+        <Card className="stack-md">
+          <h3>{t('report.timeAnalysisTitle')}</h3>
+          <div className="report-page__breakdown">
+            {breakdown.map((item) => (
+              <article key={item.questionId} className="report-page__q-item">
+                <div className="report-page__q-head">
+                  <div className="report-page__q-badges">
+                    <Badge variant="neutral">#{item.orderIndex}</Badge>
+                    <Badge variant={getStatusVariant(item.status)}>{item.status}</Badge>
+                    <Badge variant="secondary">{item.difficulty}</Badge>
+                  </div>
+                  <span className="report-page__q-time">
+                    {item.timeTakenMs !== null ? formatMs(item.timeTakenMs) : 'Timed out'} /{' '}
+                    {item.timeLimitSec}s
+                  </span>
+                </div>
+                <p className="report-page__q-text">{item.text}</p>
+                <p className="report-page__q-tip">{item.tip}</p>
+                {item.correctOptionText ? (
+                  <p className="text-muted">
+                    <strong>{t('wrong.correctAnswer')}:</strong> {item.correctOptionText}
+                  </p>
+                ) : null}
+              </article>
+            ))}
+          </div>
+        </Card>
+      ) : null}
     </main>
   );
 }
-

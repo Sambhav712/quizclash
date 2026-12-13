@@ -26,8 +26,8 @@ function attachLocalTracks(pc, stream) {
 
 export function useVideoCall({ socket, roomId, myUserId, players = [] }) {
   const [inCall, setInCall] = useState(false);
-  const [camOn, setCamOn] = useState(true);
-  const [micOn, setMicOn] = useState(true);
+  const [camOn, setCamOn] = useState(false);
+  const [micOn, setMicOn] = useState(false);
   const [error, setError] = useState('');
   const [localStream, setLocalStream] = useState(null);
   const [remoteStreams, setRemoteStreams] = useState({});
@@ -167,38 +167,55 @@ export function useVideoCall({ socket, roomId, myUserId, players = [] }) {
     }
   }, []);
 
-  const startCall = useCallback(async () => {
-    setError('');
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-      localStreamRef.current = stream;
-      setLocalStream(stream);
-      setCamOn(true);
-      setMicOn(true);
-      setInCall(true);
-
-      socketRef.current?.emit(SOCKET_EVENTS.VIDEO_STATE, {
-        roomId: roomIdRef.current,
-        camOn: true,
-        micOn: true,
-      });
-
-      const myId = String(myUserIdRef.current ?? '');
-      for (const p of players) {
-        const peerId = String(p.userId);
-        if (peerId !== myId) {
-          await sendOffer(peerId);
+  const startCall = useCallback(
+    async ({ initialCam = true, initialMic = true } = {}) => {
+      setError('');
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        for (const track of stream.getVideoTracks()) {
+          track.enabled = initialCam;
         }
-      }
-    } catch {
-      setError(t('game.videoError'));
-    }
-  }, [players, sendOffer]);
+        for (const track of stream.getAudioTracks()) {
+          track.enabled = initialMic;
+        }
+        localStreamRef.current = stream;
+        setLocalStream(stream);
+        setCamOn(initialCam);
+        setMicOn(initialMic);
+        setInCall(true);
 
-  const toggleCam = useCallback(() => {
+        socketRef.current?.emit(SOCKET_EVENTS.VIDEO_STATE, {
+          roomId: roomIdRef.current,
+          camOn: initialCam,
+          micOn: initialMic,
+        });
+
+        const myId = String(myUserIdRef.current ?? '');
+        for (const p of players) {
+          const peerId = String(p.userId);
+          if (peerId !== myId) {
+            await sendOffer(peerId);
+          }
+        }
+      } catch {
+        setError(t('game.videoError'));
+      }
+    },
+    [players, sendOffer]
+  );
+
+  const toggleCam = useCallback(async () => {
     const stream = localStreamRef.current;
-    if (!stream) return;
+    if (!stream) {
+      await startCall({ initialCam: true, initialMic: micOn });
+      return;
+    }
     const next = !camOn;
+    if (!next && !micOn) {
+      setCamOn(false);
+      stopCall();
+      return;
+    }
     for (const track of stream.getVideoTracks()) {
       track.enabled = next;
     }
@@ -208,12 +225,20 @@ export function useVideoCall({ socket, roomId, myUserId, players = [] }) {
       camOn: next,
       micOn,
     });
-  }, [camOn, micOn]);
+  }, [camOn, micOn, startCall, stopCall]);
 
-  const toggleMic = useCallback(() => {
+  const toggleMic = useCallback(async () => {
     const stream = localStreamRef.current;
-    if (!stream) return;
+    if (!stream) {
+      await startCall({ initialCam: camOn, initialMic: true });
+      return;
+    }
     const next = !micOn;
+    if (!next && !camOn) {
+      setMicOn(false);
+      stopCall();
+      return;
+    }
     for (const track of stream.getAudioTracks()) {
       track.enabled = next;
     }
@@ -223,7 +248,7 @@ export function useVideoCall({ socket, roomId, myUserId, players = [] }) {
       camOn,
       micOn: next,
     });
-  }, [camOn, micOn]);
+  }, [camOn, micOn, startCall, stopCall]);
 
   useEffect(() => {
     if (!socket || !roomId) return undefined;

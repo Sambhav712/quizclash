@@ -1,9 +1,17 @@
+.dashboard__skeleton-hero {
+  height: 112px;
+}
+
+.dashboard__skeleton-grid {
+  height: 260px;
+}
+
 .dashboard__hero {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-  background: var(--gradient-hero);
-  border-color: var(--color-border-strong);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
 }
 
 .dashboard__hero-user {
@@ -13,37 +21,13 @@
 }
 
 .dashboard__title {
-  font-size: var(--font-xl);
-  font-weight: 800;
+  font-size: var(--text-h2);
 }
 
-.dashboard__stats {
+.dashboard__stats-row {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--space-3);
-}
-
-.dashboard__stat {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background-color: var(--color-surface-elevated);
-  border: 1px solid var(--color-border);
-}
-
-.dashboard__stat-value {
-  font-family: var(--font-mono);
-  font-size: var(--font-xl);
-  font-weight: 800;
-  color: var(--color-primary);
-}
-
-.dashboard__stat-label {
-  font-size: var(--font-sm);
-  color: var(--color-text-muted);
-  font-weight: 600;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--space-4);
 }
 
 .dashboard__grid {
@@ -53,64 +37,89 @@
   align-items: start;
 }
 
-.dashboard__action-card {
-  border-top: 3px solid var(--color-primary);
-}
-
 .dashboard__card-title {
-  font-size: var(--font-lg);
-  font-weight: 800;
+  font-size: var(--text-h4);
 }
 
 .dashboard__form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
-}
-
-.dashboard__code-input {
-  font-family: var(--font-mono);
-  font-size: var(--font-lg);
-  font-weight: 800;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  text-align: center;
-}
-
-.dashboard__quick-grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: var(--space-4);
 }
 
-.dashboard__quick-card {
+.dashboard__presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.dashboard__preset {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-secondary);
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.dashboard__preset--active {
+  background-color: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.dashboard__code-input input {
+  font-family: var(--font-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.dashboard__section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.dashboard__mistakes-list {
+  list-style: none;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-4);
-  transition: transform 140ms ease, border-color 150ms ease;
+  gap: var(--space-2);
 }
 
-.dashboard__quick-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--color-primary);
+.dashboard__mistake-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg-subtle);
 }
 
-.dashboard__quick-title {
-  font-size: var(--font-base);
-  color: var(--color-text);
+.dashboard__mistake-text {
+  font-size: var(--text-small);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-@media (min-width: 768px) {
-  .dashboard__stats {
-    grid-template-columns: repeat(4, 1fr);
+@media (min-width: 640px) {
+  .dashboard__form-row {
+    grid-template-columns: 1fr 1fr;
   }
+}
 
+@media (min-width: 1024px) {
   .dashboard__grid {
-    grid-template-columns: 1.15fr 1fr;
-  }
-
-  .dashboard__quick-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: 1.15fr 0.85fr;
   }
 }

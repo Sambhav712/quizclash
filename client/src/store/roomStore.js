@@ -26,11 +26,11 @@ export const useRoomStore = create((set) => ({
       winnerBanner: null,
     }),
 
-  setQuestion: ({ question, questionIndex, openedAt, deadlineAt }) =>
+  setQuestion: ({ question, questionIndex, openedAt, deadlineAt, serverNow }) =>
     set((state) => ({
       room: state.room ? { ...state.room, status: 'live', currentIndex: questionIndex } : null,
       currentQuestion: question,
-      currentRound: { questionIndex, status: 'open', openedAt, deadlineAt },
+      currentRound: { questionIndex, status: 'open', openedAt, deadlineAt, serverNow },
       reveal: null,
       winnerBanner: null,
       cooldownUntil: null,

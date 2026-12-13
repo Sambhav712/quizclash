@@ -33,15 +33,7 @@
 
 @media (min-width: 1024px) {
   .game-page__layout {
-    grid-template-columns: minmax(0, 1fr) 22rem;
-  }
-
-  .game-page__tabs {
-    display: none;
-  }
-
-  .game-page__panel {
-    display: block;
+    grid-template-columns: minmax(0, 1fr) 24rem;
   }
 }
 

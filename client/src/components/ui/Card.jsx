@@ -1,3 +1,4 @@
+import { TrendingDown, TrendingUp } from 'lucide-react';
 import { useCountUp } from '../../hooks/useGsapReveal.js';
 import './Card.css';
 
@@ -17,7 +18,15 @@ export function Card({ children, className = '', hoverable = false, elevated = f
   );
 }
 
-export function StatCard({ label, value, suffix = '', icon = null, accent = 'primary', animate = true }) {
+export function StatCard({
+  label,
+  value,
+  suffix = '',
+  icon = null,
+  accent = 'primary',
+  animate = true,
+  trend = null,
+}) {
   const numeric = typeof value === 'number' ? value : Number.NaN;
   const shouldCount = animate && Number.isFinite(numeric);
   const countRef = useCountUp(shouldCount ? numeric : 0, { suffix });
@@ -31,7 +40,16 @@ export function StatCard({ label, value, suffix = '', icon = null, accent = 'pri
       <strong ref={shouldCount ? countRef : undefined} className="qc-stat__value">
         {shouldCount ? `${numeric}${suffix}` : value}
       </strong>
+      {trend ? (
+        <span className={`qc-stat__trend qc-stat__trend--${trend.direction || 'neutral'}`}>
+          {trend.direction === 'up' ? (
+            <TrendingUp size={13} aria-hidden="true" />
+          ) : trend.direction === 'down' ? (
+            <TrendingDown size={13} aria-hidden="true" />
+          ) : null}
+          <span>{trend.label}</span>
+        </span>
+      ) : null}
     </div>
   );
 }
-

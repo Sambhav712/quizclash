@@ -5,7 +5,7 @@ export const createRoomSchema = z.object({
   body: z.object({
     topic: z.string().trim().min(1).max(80),
     difficulty: z.string().trim().min(1).max(30),
-    totalQuestions: z.coerce.number().int().min(1).max(50).optional(),
+    totalQuestions: z.coerce.number().int().min(1).max(100).optional(),
     settings: z
       .object({
         chatEnabled: z.boolean().optional(),
@@ -30,7 +30,7 @@ export const createSoloSchema = z.object({
   body: z.object({
     topic: z.string().trim().min(1).max(80),
     difficulty: z.string().trim().min(1).max(30),
-    totalQuestions: z.coerce.number().int().min(1).max(50).optional(),
+    totalQuestions: z.coerce.number().int().min(1).max(100).optional(),
   }),
 });
 
@@ -38,6 +38,6 @@ export const updateRoomSettingsSchema = z.object({
   body: z.object({
     topic: z.string().trim().min(1).max(80).optional(),
     difficulty: z.string().trim().min(1).max(30).optional(),
-    totalQuestions: z.coerce.number().int().min(1).max(50).optional(),
+    totalQuestions: z.coerce.number().int().min(1).max(100).optional(),
   }),
 });

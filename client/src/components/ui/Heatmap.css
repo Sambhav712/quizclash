@@ -1,0 +1,28 @@
+.qc-heatmap {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12px, 1fr));
+  gap: var(--space-1);
+}
+
+.qc-heatmap__cell {
+  aspect-ratio: 1;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--color-border);
+}
+
+.qc-heatmap__cell--l0 {
+  background-color: var(--color-bg-subtle);
+}
+
+.qc-heatmap__cell--l1 {
+  background-color: var(--color-primary-soft);
+}
+
+.qc-heatmap__cell--l2 {
+  background-color: var(--color-border-strong);
+}
+
+.qc-heatmap__cell--l3 {
+  background-color: var(--color-primary);
+}
+

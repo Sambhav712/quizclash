@@ -79,7 +79,8 @@ export default function GamePage() {
 
   const { remainingMs, progressPct } = useServerClock(
     currentRound?.deadlineAt,
-    snapshot?.serverNow
+    currentRound?.serverNow ?? snapshot?.serverNow,
+    Boolean(reveal)
   );
 
   useVisibilityGuard({

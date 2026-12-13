@@ -16,6 +16,7 @@ export function Tabs({ items = [], activeKey, onChange, className = '', label })
           >
             {item.icon ? <span className="qc-tabs__icon">{item.icon}</span> : null}
             <span>{item.label}</span>
+            {item.dot ? <span className="qc-tabs__dot" aria-label="Unread" /> : null}
           </button>
         );
       })}

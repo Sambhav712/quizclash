@@ -39,3 +39,12 @@
   display: inline-flex;
 }
 
+
+.qc-tabs__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-danger);
+  display: inline-block;
+  flex-shrink: 0;
+}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useRoom } from '../hooks/useRoom.js';
 import { useSocket } from '../hooks/useSocket.js';
@@ -50,6 +50,9 @@ export default function GamePage() {
   const [cooldownLeftSec, setCooldownLeftSec] = useState(0);
   const [mobileTab, setMobileTab] = useState('scoreboard');
   const [displayMessages, setDisplayMessages] = useState([]);
+  const [hasUnreadChat, setHasUnreadChat] = useState(false);
+  const [chatBubble, setChatBubble] = useState(null);
+  const seenMsgCountRef = useRef(0);
   const { user } = useAuth();
 
   const { e2eeReady, encryptPayload, decryptMessage } = useE2eeChat({
@@ -70,12 +73,43 @@ export default function GamePage() {
   useEffect(() => {
     let active = true;
     Promise.all(messages.map((m) => decryptMessage(m))).then((list) => {
-      if (active) setDisplayMessages(list);
+      if (!active) return;
+      setDisplayMessages(list);
+
+      if (list.length > seenMsgCountRef.current) {
+        const latest = list[list.length - 1];
+        seenMsgCountRef.current = list.length;
+        const isFromOther = String(latest?.userId) !== String(user?.id);
+        if (isFromOther && mobileTab !== 'chat') {
+          setHasUnreadChat(true);
+          setChatBubble({
+            id: latest.id || Date.now(),
+            username: latest.username,
+            body: latest.body,
+            color: latest.color,
+          });
+        }
+      } else {
+        seenMsgCountRef.current = list.length;
+      }
     });
     return () => {
       active = false;
     };
-  }, [messages, e2eeReady, decryptMessage]);
+  }, [messages, e2eeReady, decryptMessage, mobileTab, user?.id]);
+
+  useEffect(() => {
+    if (mobileTab === 'chat') {
+      setHasUnreadChat(false);
+      setChatBubble(null);
+    }
+  }, [mobileTab]);
+
+  useEffect(() => {
+    if (!chatBubble) return undefined;
+    const id = setTimeout(() => setChatBubble(null), 4000);
+    return () => clearTimeout(id);
+  }, [chatBubble]);
 
   const { remainingMs, progressPct } = useServerClock(
     currentRound?.deadlineAt,
@@ -225,38 +259,47 @@ export default function GamePage() {
             onChange={setMobileTab}
             items={[
               { key: 'scoreboard', label: t('game.scoreboardTab') },
-              { key: 'chat', label: t('game.chatTab') },
-              ...(room.mode !== 'solo' ? [{ key: 'video', label: t('game.videoTab') }] : []),
+              { key: 'chat', label: t('game.chatTab'), dot: hasUnreadChat },
             ]}
           />
+
+          {chatBubble && mobileTab !== 'chat' ? (
+            <button
+              type="button"
+              className="game-page__chat-bubble"
+              onClick={() => setMobileTab('chat')}
+            >
+              <strong style={{ '--player-color': chatBubble.color || 'var(--color-primary)' }}>
+                {chatBubble.username}:
+              </strong>{' '}
+              <span>{chatBubble.body}</span>
+            </button>
+          ) : null}
 
           <div
             className={`game-page__panel ${mobileTab === 'scoreboard' ? 'game-page__panel--active' : ''}`.trim()}
           >
-            <Scoreboard players={scoreboard} hostId={room.hostId} />
-          </div>
-
-          {room.mode !== 'solo' ? (
-            <div
-              className={`game-page__panel ${mobileTab === 'video' ? 'game-page__panel--active' : ''}`.trim()}
-            >
-              <VideoGrid
-                players={scoreboard}
-                myUserId={user?.id}
-                inCall={videoCall.inCall}
-                camOn={videoCall.camOn}
-                micOn={videoCall.micOn}
-                error={videoCall.error}
-                localStream={videoCall.localStream}
-                remoteStreams={videoCall.remoteStreams}
-                peerStates={videoCall.peerStates}
-                onStart={videoCall.startCall}
-                onStop={videoCall.stopCall}
-                onToggleCam={videoCall.toggleCam}
-                onToggleMic={videoCall.toggleMic}
-              />
+            <div className="stack-md">
+              <Scoreboard players={scoreboard} hostId={room.hostId} />
+              {room.mode !== 'solo' ? (
+                <VideoGrid
+                  players={scoreboard}
+                  myUserId={user?.id}
+                  inCall={videoCall.inCall}
+                  camOn={videoCall.camOn}
+                  micOn={videoCall.micOn}
+                  error={videoCall.error}
+                  localStream={videoCall.localStream}
+                  remoteStreams={videoCall.remoteStreams}
+                  peerStates={videoCall.peerStates}
+                  onStart={videoCall.startCall}
+                  onStop={videoCall.stopCall}
+                  onToggleCam={videoCall.toggleCam}
+                  onToggleMic={videoCall.toggleMic}
+                />
+              ) : null}
             </div>
-          ) : null}
+          </div>
 
           <div
             className={`game-page__panel ${mobileTab === 'chat' ? 'game-page__panel--active' : ''}`.trim()}

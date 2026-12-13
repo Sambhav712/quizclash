@@ -52,3 +52,20 @@
   gap: var(--space-3);
   font-size: var(--text-caption);
 }
+
+.game-page__chat-bubble {
+  width: 100%;
+  text-align: left;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-primary-soft);
+  color: var(--color-text);
+  font-size: var(--text-small);
+  cursor: pointer;
+  animation: qc-slide-up var(--duration-fast) var(--ease-standard);
+}
+
+.game-page__chat-bubble strong {
+  color: var(--player-color);
+}

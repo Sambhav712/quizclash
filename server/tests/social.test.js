@@ -97,6 +97,33 @@ describe('Social, Friends & Friends-Only Leaderboard', () => {
     expect(lbRes.body.data.entries.map((e) => e.username)).toEqual(['bob_plays', 'alice_gg']);
     expect(lbRes.body.data.entries[1].isMe).toBe(true);
 
+    // Alice creates a room and invites Bob directly
+    const roomRes = await request(app)
+      .post('/api/v1/rooms')
+      .set('Authorization', `Bearer ${alice.accessToken}`)
+      .send({ topic: 'JavaScript', difficulty: 'easy', totalQuestions: 5 })
+      .expect(201);
+    const roomId = roomRes.body.data.room.id;
+
+    const inviteRes = await request(app)
+      .post('/api/v1/social/room-invites')
+      .set('Authorization', `Bearer ${alice.accessToken}`)
+      .send({ targetUserId: bob.user.id, roomId })
+      .expect(201);
+
+    const bobInvites = await request(app)
+      .get('/api/v1/social/room-invites')
+      .set('Authorization', `Bearer ${bob.accessToken}`)
+      .expect(200);
+    expect(bobInvites.body.data).toHaveLength(1);
+    expect(bobInvites.body.data[0].room.id).toBe(roomId);
+
+    const acceptInvite = await request(app)
+      .post(`/api/v1/social/room-invites/${inviteRes.body.data.inviteId}/accept`)
+      .set('Authorization', `Bearer ${bob.accessToken}`)
+      .expect(200);
+    expect(acceptInvite.body.data.roomId).toBe(roomId);
+
     // Unfriend Bob
     await request(app)
       .delete(`/api/v1/social/friends/${bob.user.id}`)

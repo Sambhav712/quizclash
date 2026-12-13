@@ -53,7 +53,10 @@ export function createRootRouter(container) {
     container.services.auditService
   );
   const reportController = createReportController();
-  const socialController = createSocialController(container.services.socialService);
+  const socialController = createSocialController(
+    container.services.socialService,
+    container.services.roomService
+  );
 
   api.use(createConfigRoutes(configController));
   api.use(API_ROUTES.AUTH_BASE, createAuthRoutes(authController));

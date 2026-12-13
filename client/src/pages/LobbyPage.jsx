@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Check, Copy, Link2, Play, UserX } from 'lucide-react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Check, Copy, Link2, Play, Send, UserX } from 'lucide-react';
 import { useRoom } from '../hooks/useRoom.js';
 import { useSocket } from '../hooks/useSocket.js';
 import { useRoomStore } from '../store/roomStore.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { roomApi } from '../services/roomApi.js';
+import { socialApi } from '../services/socialApi.js';
 import { buildGamePath, buildResultPath } from '../constants/routes.constants.js';
 import { ROOM_STATUSES } from '../constants/game.constants.js';
 import { t } from '../i18n/index.js';
@@ -28,7 +30,21 @@ export default function LobbyPage() {
   const [starting, setStarting] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [invitedIds, setInvitedIds] = useState({});
   const [actionError, setActionError] = useState('');
+
+  const { data: friendsOverview } = useQuery({
+    queryKey: ['social-friends'],
+    queryFn: socialApi.getFriends,
+  });
+
+  const inviteMutation = useMutation({
+    mutationFn: (targetUserId) => socialApi.sendRoomInvite({ targetUserId, roomId }),
+    onSuccess: (_, targetUserId) => {
+      setInvitedIds((prev) => ({ ...prev, [targetUserId]: true }));
+    },
+    onError: (err) => setActionError(err.message),
+  });
 
   useEffect(() => {
     if (room?.status === ROOM_STATUSES.LIVE) {
@@ -204,6 +220,43 @@ export default function LobbyPage() {
           )}
         </Card>
       </div>
+
+      <Card className="stack-md">
+        <h4>{t('lobby.inviteFriends')}</h4>
+        {(friendsOverview?.friends || []).length === 0 ? (
+          <p className="text-muted">{t('lobby.noFriendsToInvite')}</p>
+        ) : (
+          <div className="lobby-page__players">
+            {friendsOverview.friends.map((friend) => {
+              const alreadyInRoom = scoreboard.some(
+                (p) => String(p.userId) === String(friend.id)
+              );
+              const isInvited = Boolean(invitedIds[friend.id]);
+              return (
+                <div key={friend.id} className="lobby-page__player">
+                  <div className="lobby-page__player-info">
+                    <Avatar name={friend.username} color={friend.color} size="sm" />
+                    <strong>{friend.username}</strong>
+                  </div>
+                  {alreadyInRoom ? (
+                    <Badge variant="success">{t('lobby.readyBadge')}</Badge>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant={isInvited ? 'secondary' : 'primary'}
+                      disabled={isInvited || inviteMutation.isPending}
+                      onClick={() => inviteMutation.mutate(friend.id)}
+                      iconLeft={isInvited ? <Check size={14} /> : <Send size={14} />}
+                    >
+                      {isInvited ? t('lobby.invited') : t('lobby.inviteButton')}
+                    </Button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Card>
     </main>
   );
 }

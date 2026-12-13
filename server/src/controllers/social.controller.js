@@ -1,6 +1,6 @@
 import { asyncHandler } from '../utils/asyncHandler.js';
 
-export function createSocialController(socialService) {
+export function createSocialController(socialService, roomService = null) {
   return {
     searchUsers: asyncHandler(async (req, res) => {
       const users = await socialService.searchUsers(req.user.id, req.query.q || '');
@@ -38,6 +38,31 @@ export function createSocialController(socialService) {
         topic: String(req.query.topic || '').trim(),
       });
       res.json({ data });
+    }),
+
+    sendRoomInvite: asyncHandler(async (req, res) => {
+      const result = await socialService.sendRoomInvite(req.user.id, req.body);
+      res.status(201).json({ data: result });
+    }),
+
+    listRoomInvites: asyncHandler(async (req, res) => {
+      const invites = await socialService.listRoomInvites(req.user.id);
+      res.json({ data: invites });
+    }),
+
+    acceptRoomInvite: asyncHandler(async (req, res) => {
+      const result = await socialService.respondRoomInvite(
+        req.user.id,
+        req.params.id,
+        'accept',
+        roomService
+      );
+      res.json({ data: result });
+    }),
+
+    declineRoomInvite: asyncHandler(async (req, res) => {
+      const result = await socialService.respondRoomInvite(req.user.id, req.params.id, 'decline');
+      res.json({ data: result });
     }),
   };
 }

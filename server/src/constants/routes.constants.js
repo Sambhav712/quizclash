@@ -24,6 +24,9 @@ export const API_ROUTES = Object.freeze({
   SOCIAL_REQUEST_REJECT: '/requests/:id/reject',
   SOCIAL_FRIEND_REMOVE: '/friends/:userId',
   SOCIAL_LEADERBOARD: '/leaderboard',
+  SOCIAL_ROOM_INVITES: '/room-invites',
+  SOCIAL_ROOM_INVITE_ACCEPT: '/room-invites/:id/accept',
+  SOCIAL_ROOM_INVITE_DECLINE: '/room-invites/:id/decline',
 
   ROOMS_BASE: '/rooms',
   ROOMS_CREATE: '/',

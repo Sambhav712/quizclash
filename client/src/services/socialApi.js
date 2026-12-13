@@ -32,5 +32,23 @@ export const socialApi = {
     if (topic) params.set('topic', topic);
     return apiRequest(`/social/leaderboard?${params.toString()}`);
   },
+
+  getRoomInvites: () => apiRequest('/social/room-invites'),
+
+  sendRoomInvite: ({ targetUserId, roomId }) =>
+    apiRequest('/social/room-invites', {
+      method: 'POST',
+      body: JSON.stringify({ targetUserId, roomId }),
+    }),
+
+  acceptRoomInvite: (inviteId) =>
+    apiRequest(`/social/room-invites/${inviteId}/accept`, {
+      method: 'POST',
+    }),
+
+  declineRoomInvite: (inviteId) =>
+    apiRequest(`/social/room-invites/${inviteId}/decline`, {
+      method: 'POST',
+    }),
 };
 

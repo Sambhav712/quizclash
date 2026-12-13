@@ -1,6 +1,8 @@
 import mongoose from 'mongoose';
 import { User } from '../models/user.model.js';
+import { Room } from '../models/room.model.js';
 import { Submission } from '../models/submission.model.js';
+import { RoomInvite } from '../models/roomInvite.model.js';
 import { buildPairKey, Friendship } from '../models/friendship.model.js';
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../utils/AppError.js';
 
@@ -301,6 +303,111 @@ export class SocialService {
     return {
       friendCount: Math.max(0, circleUsers.length - 1),
       entries: ranked,
+    };
+  }
+
+  async sendRoomInvite(myUserId, { targetUserId, roomId }) {
+    if (!mongoose.isValidObjectId(targetUserId) || !mongoose.isValidObjectId(roomId)) {
+      throw new ValidationError('Invalid user or room id');
+    }
+    if (String(myUserId) === String(targetUserId)) {
+      throw new ValidationError('You cannot invite yourself');
+    }
+
+    const pairKey = buildPairKey(myUserId, targetUserId);
+    const friendship = await Friendship.findOne({ pairKey, status: 'accepted' }).lean();
+    if (!friendship) {
+      throw new ForbiddenError('You can only invite accepted friends');
+    }
+
+    const room = await Room.findById(roomId).lean();
+    if (!room || room.status === 'finished') {
+      throw new NotFoundError('Active room not found');
+    }
+
+    const existing = await RoomInvite.findOne({
+      roomId,
+      recipientId: targetUserId,
+      status: 'pending',
+    });
+    if (existing) {
+      return { inviteId: String(existing._id), status: 'pending' };
+    }
+
+    const created = await RoomInvite.create({
+      roomId,
+      senderId: myUserId,
+      recipientId: targetUserId,
+      status: 'pending',
+    });
+    return { inviteId: String(created._id), status: 'pending' };
+  }
+
+  async listRoomInvites(myUserId) {
+    const invites = await RoomInvite.find({
+      recipientId: myUserId,
+      status: 'pending',
+      expiresAt: { $gt: new Date() },
+    })
+      .populate('senderId', 'username color')
+      .populate('roomId', 'code topic difficulty totalQuestions status')
+      .sort({ createdAt: -1 })
+      .lean();
+
+    return invites
+      .filter((inv) => inv.roomId && inv.roomId.status !== 'finished' && inv.senderId)
+      .map((inv) => ({
+        id: String(inv._id),
+        createdAt: inv.createdAt,
+        sender: {
+          id: String(inv.senderId._id),
+          username: inv.senderId.username,
+          color: inv.senderId.color || '',
+        },
+        room: {
+          id: String(inv.roomId._id),
+          code: inv.roomId.code,
+          topic: inv.roomId.topic,
+          difficulty: inv.roomId.difficulty,
+          totalQuestions: inv.roomId.totalQuestions,
+          status: inv.roomId.status,
+        },
+      }));
+  }
+
+  async respondRoomInvite(myUserId, inviteId, action, roomService = null) {
+    if (!mongoose.isValidObjectId(inviteId)) {
+      throw new ValidationError('Invalid invite id');
+    }
+    const invite = await RoomInvite.findById(inviteId);
+    if (!invite || invite.status !== 'pending') {
+      throw new NotFoundError('Room invite not found');
+    }
+    if (String(invite.recipientId) !== String(myUserId)) {
+      throw new ForbiddenError('Not authorized for this invite');
+    }
+
+    if (action === 'decline') {
+      invite.status = 'declined';
+      await invite.save();
+      return { status: 'declined' };
+    }
+
+    const room = await Room.findById(invite.roomId).lean();
+    if (!room || room.status === 'finished') {
+      throw new NotFoundError('Room is no longer active');
+    }
+
+    if (roomService) {
+      await roomService.joinByCode(myUserId, room.code);
+    }
+
+    invite.status = 'accepted';
+    await invite.save();
+    return {
+      status: 'accepted',
+      roomId: String(room._id),
+      roomStatus: room.status,
     };
   }
 }

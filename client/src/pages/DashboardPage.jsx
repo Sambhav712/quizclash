@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { BookOpen, CheckCircle2, Flame, Play, PlusCircle, Trophy, Users } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { BookOpen, Check, CheckCircle2, Flame, Play, PlusCircle, Trophy, Users, X } from 'lucide-react';
 import { roomApi } from '../services/roomApi.js';
 import { wrongQuestionApi } from '../services/wrongQuestionApi.js';
 import { socialApi } from '../services/socialApi.js';
@@ -26,6 +26,7 @@ const DEFAULT_COUNTS = [5, 10, 15, 20];
 
 export default function DashboardPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { user } = useAuth();
   const { data: config, isLoading } = usePublicConfig();
   const statsGridRef = useStaggerIn('.qc-stat', { scroll: false });
@@ -38,6 +39,31 @@ export default function DashboardPage() {
   const { data: friendLeaderboard } = useQuery({
     queryKey: ['social-leaderboard', 'global', ''],
     queryFn: () => socialApi.getLeaderboard({ period: 'global' }),
+  });
+
+  const { data: roomInvites = [] } = useQuery({
+    queryKey: ['social-room-invites'],
+    queryFn: socialApi.getRoomInvites,
+  });
+
+  const acceptInviteMutation = useMutation({
+    mutationFn: (inviteId) => socialApi.acceptRoomInvite(inviteId),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['social-room-invites'] });
+      if (res.roomStatus === ROOM_STATUSES.LIVE) {
+        navigate(buildGamePath(res.roomId));
+      } else {
+        navigate(buildLobbyPath(res.roomId));
+      }
+    },
+    onError: (err) => setError(err.message),
+  });
+
+  const declineInviteMutation = useMutation({
+    mutationFn: (inviteId) => socialApi.declineRoomInvite(inviteId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['social-room-invites'] });
+    },
   });
 
   const topics = config?.topics || [];
@@ -172,6 +198,46 @@ export default function DashboardPage() {
       {config?.announcementText ? (
         <Card>
           <p>{config.announcementText}</p>
+        </Card>
+      ) : null}
+
+      {roomInvites.length > 0 ? (
+        <Card className="stack-md dashboard__invites">
+          <h4>{t('dashboard.roomInvitesTitle', { count: roomInvites.length })}</h4>
+          <div className="dashboard__invites-list">
+            {roomInvites.map((inv) => (
+              <div key={inv.id} className="dashboard__invite-row">
+                <div className="dashboard__invite-info">
+                  <Avatar name={inv.sender.username} color={inv.sender.color} size="sm" />
+                  <div className="stack-sm">
+                    <strong>{t('dashboard.roomInviteFrom', { username: inv.sender.username })}</strong>
+                    <span className="text-muted">
+                      {inv.room.topic} · {inv.room.difficulty} · {inv.room.totalQuestions} Qs
+                    </span>
+                  </div>
+                </div>
+                <div className="dashboard__invite-actions">
+                  <Button
+                    size="sm"
+                    onClick={() => acceptInviteMutation.mutate(inv.id)}
+                    loading={acceptInviteMutation.isPending}
+                    iconLeft={<Check size={14} />}
+                  >
+                    {t('dashboard.joinInvite')}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => declineInviteMutation.mutate(inv.id)}
+                    loading={declineInviteMutation.isPending}
+                    iconLeft={<X size={14} />}
+                  >
+                    {t('friends.decline')}
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
         </Card>
       ) : null}
 

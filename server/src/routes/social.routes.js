@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { authenticate } from '../middleware/authenticate.middleware.js';
 import { validate } from '../middleware/validate.middleware.js';
 import { rateLimit } from '../middleware/rateLimit.middleware.js';
-import { sendFriendRequestSchema } from '../validators/social.schema.js';
+import { sendFriendRequestSchema, sendRoomInviteSchema } from '../validators/social.schema.js';
 import { API_ROUTES } from '../constants/routes.constants.js';
 
 export function createSocialRoutes(socialController) {
@@ -22,6 +22,14 @@ export function createSocialRoutes(socialController) {
   router.post(API_ROUTES.SOCIAL_REQUEST_REJECT, socialController.rejectRequest);
   router.delete(API_ROUTES.SOCIAL_FRIEND_REMOVE, socialController.removeFriend);
   router.get(API_ROUTES.SOCIAL_LEADERBOARD, socialController.getLeaderboard);
+  router.get(API_ROUTES.SOCIAL_ROOM_INVITES, socialController.listRoomInvites);
+  router.post(
+    API_ROUTES.SOCIAL_ROOM_INVITES,
+    validate(sendRoomInviteSchema),
+    socialController.sendRoomInvite
+  );
+  router.post(API_ROUTES.SOCIAL_ROOM_INVITE_ACCEPT, socialController.acceptRoomInvite);
+  router.post(API_ROUTES.SOCIAL_ROOM_INVITE_DECLINE, socialController.declineRoomInvite);
 
   return router;
 }

@@ -239,7 +239,10 @@
     "mistakesPreviewTitle": "Mistakes to Review",
     "mistakesPreviewEmpty": "No pending mistakes. Great job staying sharp!",
     "rankSnapshotTitle": "Rank Snapshot",
-    "rankSnapshotEmpty": "Play ranked rooms to climb the global leaderboard."
+    "rankSnapshotEmpty": "Play ranked rooms to climb the global leaderboard.",
+    "roomInvitesTitle": "Room Invitations ({{count}})",
+    "roomInviteFrom": "{{username}} invited you to race",
+    "joinInvite": "Join Match"
   },
   "solo": {
     "title": "Solo Practice Setup",
@@ -269,7 +272,11 @@
     "waitingHost": "Waiting for the host to start the race...",
     "startRace": "Start Race",
     "starting": "Starting...",
-    "loading": "Loading lobby..."
+    "loading": "Loading lobby...",
+    "inviteFriends": "Invite Friends",
+    "inviteButton": "Invite",
+    "invited": "Invited",
+    "noFriendsToInvite": "Add friends on the Friends page to invite them directly."
   },
   "game": {
     "joining": "Joining race...",

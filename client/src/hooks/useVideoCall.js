@@ -3,38 +3,91 @@ import { SOCKET_EVENTS } from '../constants/socket.constants.js';
 import { t } from '../i18n/index.js';
 
 const ICE_CONFIG = {
-  iceServers: [{ urls: 'stun:stun.l.google.com:19302' }],
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+  ],
 };
+
+function attachLocalTracks(pc, stream) {
+  if (!pc || !stream) return;
+  const existingTrackIds = new Set(
+    pc
+      .getSenders()
+      .map((sender) => sender.track?.id)
+      .filter(Boolean)
+  );
+  for (const track of stream.getTracks()) {
+    if (!existingTrackIds.has(track.id)) {
+      pc.addTrack(track, stream);
+    }
+  }
+}
 
 export function useVideoCall({ socket, roomId, myUserId, players = [] }) {
   const [inCall, setInCall] = useState(false);
   const [camOn, setCamOn] = useState(true);
   const [micOn, setMicOn] = useState(true);
   const [error, setError] = useState('');
+  const [localStream, setLocalStream] = useState(null);
   const [remoteStreams, setRemoteStreams] = useState({});
   const [peerStates, setPeerStates] = useState({});
 
   const localStreamRef = useRef(null);
   const peersRef = useRef(new Map());
+  const pendingIceRef = useRef(new Map());
+  const makingOfferRef = useRef(new Map());
+  const socketRef = useRef(socket);
+  const roomIdRef = useRef(roomId);
+  const myUserIdRef = useRef(myUserId);
+  const inCallRef = useRef(inCall);
+  const camOnRef = useRef(camOn);
+  const micOnRef = useRef(micOn);
+
+  useEffect(() => {
+    socketRef.current = socket;
+  }, [socket]);
+  useEffect(() => {
+    roomIdRef.current = roomId;
+  }, [roomId]);
+  useEffect(() => {
+    myUserIdRef.current = myUserId;
+  }, [myUserId]);
+  useEffect(() => {
+    inCallRef.current = inCall;
+  }, [inCall]);
+  useEffect(() => {
+    camOnRef.current = camOn;
+  }, [camOn]);
+  useEffect(() => {
+    micOnRef.current = micOn;
+  }, [micOn]);
+
+  const flushPendingIce = useCallback(async (targetId, pc) => {
+    const queue = pendingIceRef.current.get(targetId);
+    if (!queue || queue.length === 0) return;
+    pendingIceRef.current.set(targetId, []);
+    for (const candidate of queue) {
+      await pc.addIceCandidate(new RTCIceCandidate(candidate)).catch(() => {});
+    }
+  }, []);
 
   const createPeerConnection = useCallback(
-    (targetUserId) => {
-      if (peersRef.current.has(targetUserId)) {
-        return peersRef.current.get(targetUserId);
+    (rawTargetUserId) => {
+      const targetUserId = String(rawTargetUserId);
+      const existing = peersRef.current.get(targetUserId);
+      if (existing) {
+        attachLocalTracks(existing, localStreamRef.current);
+        return existing;
       }
 
       const pc = new RTCPeerConnection(ICE_CONFIG);
-
-      if (localStreamRef.current) {
-        for (const track of localStreamRef.current.getTracks()) {
-          pc.addTrack(track, localStreamRef.current);
-        }
-      }
+      attachLocalTracks(pc, localStreamRef.current);
 
       pc.onicecandidate = (event) => {
-        if (event.candidate && socket) {
-          socket.emit(SOCKET_EVENTS.VIDEO_ICE, {
-            roomId,
+        if (event.candidate && socketRef.current && roomIdRef.current) {
+          socketRef.current.emit(SOCKET_EVENTS.VIDEO_ICE, {
+            roomId: roomIdRef.current,
             targetUserId,
             candidate: event.candidate,
           });
@@ -45,13 +98,46 @@ export function useVideoCall({ socket, roomId, myUserId, players = [] }) {
         const [stream] = event.streams;
         if (stream) {
           setRemoteStreams((prev) => ({ ...prev, [targetUserId]: stream }));
+        } else if (event.track) {
+          setRemoteStreams((prev) => {
+            const current = prev[targetUserId] || new MediaStream();
+            if (!current.getTracks().some((tr) => tr.id === event.track.id)) {
+              current.addTrack(event.track);
+            }
+            return { ...prev, [targetUserId]: new MediaStream(current.getTracks()) };
+          });
         }
       };
 
       peersRef.current.set(targetUserId, pc);
       return pc;
     },
-    [socket, roomId]
+    []
+  );
+
+  const sendOffer = useCallback(
+    async (rawTargetUserId) => {
+      const targetUserId = String(rawTargetUserId);
+      const activeSocket = socketRef.current;
+      const activeRoomId = roomIdRef.current;
+      if (!activeSocket || !activeRoomId) return;
+
+      const pc = createPeerConnection(targetUserId);
+      try {
+        makingOfferRef.current.set(targetUserId, true);
+        const offer = await pc.createOffer();
+        if (pc.signalingState !== 'stable') return;
+        await pc.setLocalDescription(offer);
+        activeSocket.emit(SOCKET_EVENTS.VIDEO_OFFER, {
+          roomId: activeRoomId,
+          targetUserId,
+          sdp: pc.localDescription,
+        });
+      } finally {
+        makingOfferRef.current.set(targetUserId, false);
+      }
+    },
+    [createPeerConnection]
   );
 
   const stopCall = useCallback(() => {
@@ -59,6 +145,8 @@ export function useVideoCall({ socket, roomId, myUserId, players = [] }) {
       pc.close();
     }
     peersRef.current.clear();
+    pendingIceRef.current.clear();
+    makingOfferRef.current.clear();
 
     if (localStreamRef.current) {
       for (const track of localStreamRef.current.getTracks()) {
@@ -67,38 +155,45 @@ export function useVideoCall({ socket, roomId, myUserId, players = [] }) {
       localStreamRef.current = null;
     }
 
+    setLocalStream(null);
     setRemoteStreams({});
     setInCall(false);
-    socket?.emit(SOCKET_EVENTS.VIDEO_STATE, { roomId, camOn: false, micOn: false });
-  }, [socket, roomId]);
+    if (socketRef.current && roomIdRef.current) {
+      socketRef.current.emit(SOCKET_EVENTS.VIDEO_STATE, {
+        roomId: roomIdRef.current,
+        camOn: false,
+        micOn: false,
+      });
+    }
+  }, []);
 
   const startCall = useCallback(async () => {
     setError('');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
       localStreamRef.current = stream;
+      setLocalStream(stream);
       setCamOn(true);
       setMicOn(true);
       setInCall(true);
 
-      socket?.emit(SOCKET_EVENTS.VIDEO_STATE, { roomId, camOn: true, micOn: true });
+      socketRef.current?.emit(SOCKET_EVENTS.VIDEO_STATE, {
+        roomId: roomIdRef.current,
+        camOn: true,
+        micOn: true,
+      });
 
+      const myId = String(myUserIdRef.current ?? '');
       for (const p of players) {
-        if (String(p.userId) !== String(myUserId)) {
-          const pc = createPeerConnection(p.userId);
-          const offer = await pc.createOffer();
-          await pc.setLocalDescription(offer);
-          socket?.emit(SOCKET_EVENTS.VIDEO_OFFER, {
-            roomId,
-            targetUserId: p.userId,
-            sdp: pc.localDescription,
-          });
+        const peerId = String(p.userId);
+        if (peerId !== myId) {
+          await sendOffer(peerId);
         }
       }
     } catch {
       setError(t('game.videoError'));
     }
-  }, [socket, roomId, players, myUserId, createPeerConnection]);
+  }, [players, sendOffer]);
 
   const toggleCam = useCallback(() => {
     const stream = localStreamRef.current;
@@ -108,8 +203,12 @@ export function useVideoCall({ socket, roomId, myUserId, players = [] }) {
       track.enabled = next;
     }
     setCamOn(next);
-    socket?.emit(SOCKET_EVENTS.VIDEO_STATE, { roomId, camOn: next, micOn });
-  }, [camOn, micOn, socket, roomId]);
+    socketRef.current?.emit(SOCKET_EVENTS.VIDEO_STATE, {
+      roomId: roomIdRef.current,
+      camOn: next,
+      micOn,
+    });
+  }, [camOn, micOn]);
 
   const toggleMic = useCallback(() => {
     const stream = localStreamRef.current;
@@ -119,39 +218,86 @@ export function useVideoCall({ socket, roomId, myUserId, players = [] }) {
       track.enabled = next;
     }
     setMicOn(next);
-    socket?.emit(SOCKET_EVENTS.VIDEO_STATE, { roomId, camOn, micOn: next });
-  }, [camOn, micOn, socket, roomId]);
+    socketRef.current?.emit(SOCKET_EVENTS.VIDEO_STATE, {
+      roomId: roomIdRef.current,
+      camOn,
+      micOn: next,
+    });
+  }, [camOn, micOn]);
 
   useEffect(() => {
     if (!socket || !roomId) return undefined;
 
     const onVideoState = ({ userId, camOn: pCam, micOn: pMic }) => {
-      setPeerStates((prev) => ({ ...prev, [userId]: { camOn: pCam, micOn: pMic } }));
+      const peerId = String(userId);
+      setPeerStates((prev) => {
+        const prevState = prev[peerId];
+        if (prevState?.camOn === pCam && prevState?.micOn === pMic) {
+          return prev;
+        }
+        return { ...prev, [peerId]: { camOn: pCam, micOn: pMic } };
+      });
     };
 
     const onOffer = async ({ fromUserId, sdp }) => {
-      const pc = createPeerConnection(fromUserId);
-      await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+      const peerId = String(fromUserId);
+      const pc = createPeerConnection(peerId);
+      const isPolite = String(myUserIdRef.current ?? '') < peerId;
+      const offerCollision =
+        Boolean(makingOfferRef.current.get(peerId)) || pc.signalingState !== 'stable';
+
+      if (offerCollision && !isPolite) {
+        return;
+      }
+
+      if (offerCollision) {
+        await Promise.all([
+          pc.setLocalDescription({ type: 'rollback' }),
+          pc.setRemoteDescription(new RTCSessionDescription(sdp)),
+        ]);
+      } else {
+        await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+      }
+
+      await flushPendingIce(peerId, pc);
+      attachLocalTracks(pc, localStreamRef.current);
+
       const answer = await pc.createAnswer();
       await pc.setLocalDescription(answer);
       socket.emit(SOCKET_EVENTS.VIDEO_ANSWER, {
         roomId,
-        targetUserId: fromUserId,
+        targetUserId: peerId,
         sdp: pc.localDescription,
       });
+
+      if (inCallRef.current) {
+        socket.emit(SOCKET_EVENTS.VIDEO_STATE, {
+          roomId,
+          camOn: camOnRef.current,
+          micOn: micOnRef.current,
+        });
+      }
     };
 
     const onAnswer = async ({ fromUserId, sdp }) => {
-      const pc = peersRef.current.get(fromUserId);
-      if (pc) {
+      const peerId = String(fromUserId);
+      const pc = peersRef.current.get(peerId);
+      if (pc && pc.signalingState === 'have-local-offer') {
         await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+        await flushPendingIce(peerId, pc);
       }
     };
 
     const onIce = async ({ fromUserId, candidate }) => {
-      const pc = peersRef.current.get(fromUserId);
-      if (pc && candidate) {
+      const peerId = String(fromUserId);
+      if (!candidate) return;
+      const pc = peersRef.current.get(peerId);
+      if (pc && pc.remoteDescription) {
         await pc.addIceCandidate(new RTCIceCandidate(candidate)).catch(() => {});
+      } else {
+        const queue = pendingIceRef.current.get(peerId) || [];
+        queue.push(candidate);
+        pendingIceRef.current.set(peerId, queue);
       }
     };
 
@@ -166,16 +312,20 @@ export function useVideoCall({ socket, roomId, myUserId, players = [] }) {
       socket.off(SOCKET_EVENTS.VIDEO_ANSWER, onAnswer);
       socket.off(SOCKET_EVENTS.VIDEO_ICE, onIce);
     };
-  }, [socket, roomId, createPeerConnection]);
+  }, [socket, roomId, createPeerConnection, flushPendingIce]);
 
-  useEffect(() => stopCall, [stopCall]);
+  useEffect(() => {
+    return () => {
+      stopCall();
+    };
+  }, [stopCall]);
 
   return {
     inCall,
     camOn,
     micOn,
     error,
-    localStream: localStreamRef.current,
+    localStream,
     remoteStreams,
     peerStates,
     startCall,

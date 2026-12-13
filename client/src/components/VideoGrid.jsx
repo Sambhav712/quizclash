@@ -7,10 +7,14 @@ function VideoTile({ username, color, stream, camActive, muted }) {
   const videoRef = useRef(null);
 
   useEffect(() => {
-    if (videoRef.current && stream) {
-      videoRef.current.srcObject = stream;
+    const el = videoRef.current;
+    if (el && stream && camActive) {
+      if (el.srcObject !== stream) {
+        el.srcObject = stream;
+      }
+      el.play?.().catch(() => {});
     }
-  }, [stream]);
+  }, [stream, camActive]);
 
   return (
     <div className="video-grid__tile" style={{ '--player-color': color || 'var(--color-primary)' }}>
@@ -73,13 +77,22 @@ export function VideoGrid({
 
       <div className="video-grid__tiles">
         {players.slice(0, 8).map((p) => {
-          const isMe = String(p.userId) === String(myUserId);
-          const stream = isMe ? localStream : remoteStreams[p.userId];
-          const camActive = isMe ? inCall && camOn : Boolean(peerStates[p.userId]?.camOn);
+          const peerId = String(p.userId);
+          const isMe = peerId === String(myUserId);
+          const stream = isMe ? localStream : remoteStreams[peerId];
+          const remoteState = peerStates[peerId];
+          const hasLiveVideoTrack = Boolean(
+            stream && stream.getVideoTracks().some((track) => track.readyState === 'live')
+          );
+          const camActive = isMe
+            ? inCall && camOn
+            : remoteState
+              ? Boolean(remoteState.camOn)
+              : hasLiveVideoTrack;
 
           return (
             <VideoTile
-              key={p.userId}
+              key={peerId}
               username={p.username}
               color={p.color}
               stream={stream}

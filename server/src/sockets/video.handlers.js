@@ -16,11 +16,12 @@ export function registerVideoHandlers(io, socket, { roomPlayerRepo }) {
 
   socket.on(SOCKET_EVENTS.VIDEO_OFFER, async (payload) => {
     if (!payload?.roomId || !payload?.targetUserId || !payload?.sdp) return;
+    const targetId = String(payload.targetUserId);
     const socketsInRoom = await io.in(payload.roomId).fetchSockets();
     for (const s of socketsInRoom) {
-      if (s.user?.id === payload.targetUserId) {
+      if (String(s.user?.id) === targetId) {
         s.emit(SOCKET_EVENTS.VIDEO_OFFER, {
-          fromUserId: socket.user.id,
+          fromUserId: String(socket.user.id),
           sdp: payload.sdp,
         });
       }
@@ -29,11 +30,12 @@ export function registerVideoHandlers(io, socket, { roomPlayerRepo }) {
 
   socket.on(SOCKET_EVENTS.VIDEO_ANSWER, async (payload) => {
     if (!payload?.roomId || !payload?.targetUserId || !payload?.sdp) return;
+    const targetId = String(payload.targetUserId);
     const socketsInRoom = await io.in(payload.roomId).fetchSockets();
     for (const s of socketsInRoom) {
-      if (s.user?.id === payload.targetUserId) {
+      if (String(s.user?.id) === targetId) {
         s.emit(SOCKET_EVENTS.VIDEO_ANSWER, {
-          fromUserId: socket.user.id,
+          fromUserId: String(socket.user.id),
           sdp: payload.sdp,
         });
       }
@@ -42,11 +44,12 @@ export function registerVideoHandlers(io, socket, { roomPlayerRepo }) {
 
   socket.on(SOCKET_EVENTS.VIDEO_ICE, async (payload) => {
     if (!payload?.roomId || !payload?.targetUserId || !payload?.candidate) return;
+    const targetId = String(payload.targetUserId);
     const socketsInRoom = await io.in(payload.roomId).fetchSockets();
     for (const s of socketsInRoom) {
-      if (s.user?.id === payload.targetUserId) {
+      if (String(s.user?.id) === targetId) {
         s.emit(SOCKET_EVENTS.VIDEO_ICE, {
-          fromUserId: socket.user.id,
+          fromUserId: String(socket.user.id),
           candidate: payload.candidate,
         });
       }

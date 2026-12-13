@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { ROUTES } from '../constants/routes.constants.js';
+import { ROLES } from '../constants/game.constants.js';
+import { useAuth } from '../hooks/useAuth.js';
 import { ProtectedRoute } from './ProtectedRoute.jsx';
 import { AdminRoute } from './AdminRoute.jsx';
 import { PublicOnlyRoute } from './PublicOnlyRoute.jsx';
@@ -8,6 +10,7 @@ import { AdminLayout } from '../pages/admin/AdminLayout.jsx';
 import { Loader } from '../components/Loader.jsx';
 import { t } from '../i18n/index.js';
 
+const LandingPage = lazy(() => import('../pages/LandingPage.jsx'));
 const LoginPage = lazy(() => import('../pages/LoginPage.jsx'));
 const SignupPage = lazy(() => import('../pages/SignupPage.jsx'));
 const DashboardPage = lazy(() => import('../pages/DashboardPage.jsx'));
@@ -17,6 +20,14 @@ const GamePage = lazy(() => import('../pages/GamePage.jsx'));
 const ResultPage = lazy(() => import('../pages/ResultPage.jsx'));
 const WrongQuestionsPage = lazy(() => import('../pages/WrongQuestionsPage.jsx'));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage.jsx'));
+
+function HomeRoute() {
+  const { user, isBootstrapping } = useAuth();
+  if (isBootstrapping) return <Loader label={t('auth.checkingSession')} />;
+  if (!user) return <LandingPage />;
+  if (user.role === ROLES.ADMIN) return <Navigate to={ROUTES.ADMIN_ROOT} replace />;
+  return <DashboardPage />;
+}
 
 const AdminDashboardPage = lazy(() => import('../pages/admin/AdminDashboardPage.jsx'));
 const AdminQuestionsPage = lazy(() => import('../pages/admin/AdminQuestionsPage.jsx'));
@@ -48,14 +59,7 @@ export function AppRoutes() {
           }
         />
 
-        <Route
-          path={ROUTES.DASHBOARD}
-          element={
-            <ProtectedRoute>
-              <DashboardPage />
-            </ProtectedRoute>
-          }
-        />
+        <Route path={ROUTES.DASHBOARD} element={<HomeRoute />} />
         <Route
           path={ROUTES.SOLO_SETUP}
           element={

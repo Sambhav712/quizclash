@@ -50,7 +50,16 @@ export function Navbar() {
               {t('nav.logout')}
             </button>
           </nav>
-        ) : null}
+        ) : (
+          <nav className="navbar__nav" aria-label={t('app.brand')}>
+            <Link to={ROUTES.LOGIN} className="btn btn--secondary navbar__logout">
+              {t('nav.login')}
+            </Link>
+            <Link to={ROUTES.SIGNUP} className="btn btn--primary navbar__logout">
+              {t('nav.getStarted')}
+            </Link>
+          </nav>
+        )}
       </div>
     </header>
   );

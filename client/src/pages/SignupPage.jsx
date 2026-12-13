@@ -63,7 +63,7 @@ export default function SignupPage() {
     setLoading(true);
     try {
       const data = await authApi.signup({ email, username, password });
-      setSession(data.user, data.accessToken);
+      setSession(data.user, data.accessToken, data.refreshToken);
       navigate(ROUTES.DASHBOARD, { replace: true });
     } catch (err) {
       setError(err.message);

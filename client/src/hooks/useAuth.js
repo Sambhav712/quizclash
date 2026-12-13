@@ -13,7 +13,7 @@ export function useAuthBootstrap() {
       .refresh()
       .then((data) => {
         if (active && data?.user && data?.accessToken) {
-          setSession(data.user, data.accessToken);
+          setSession(data.user, data.accessToken, data.refreshToken);
         }
       })
       .catch(() => {

@@ -23,7 +23,7 @@ export function createAuthController(authService) {
         req.get('user-agent') || ''
       );
       res.cookie(REFRESH_COOKIE_NAME, refreshToken, getCookieOptions(cookiePath));
-      res.status(201).json({ data: { user, accessToken } });
+      res.status(201).json({ data: { user, accessToken, refreshToken } });
     }),
 
     login: asyncHandler(async (req, res) => {
@@ -32,21 +32,21 @@ export function createAuthController(authService) {
         req.get('user-agent') || ''
       );
       res.cookie(REFRESH_COOKIE_NAME, refreshToken, getCookieOptions(cookiePath));
-      res.json({ data: { user, accessToken } });
+      res.json({ data: { user, accessToken, refreshToken } });
     }),
 
     refresh: asyncHandler(async (req, res) => {
-      const token = req.cookies?.[REFRESH_COOKIE_NAME];
+      const token = req.cookies?.[REFRESH_COOKIE_NAME] || req.body?.refreshToken;
       const { user, accessToken, refreshToken } = await authService.refresh(
         token,
         req.get('user-agent') || ''
       );
       res.cookie(REFRESH_COOKIE_NAME, refreshToken, getCookieOptions(cookiePath));
-      res.json({ data: { user, accessToken } });
+      res.json({ data: { user, accessToken, refreshToken } });
     }),
 
     logout: asyncHandler(async (req, res) => {
-      const token = req.cookies?.[REFRESH_COOKIE_NAME];
+      const token = req.cookies?.[REFRESH_COOKIE_NAME] || req.body?.refreshToken;
       await authService.logout(token);
       res.clearCookie(REFRESH_COOKIE_NAME, { path: cookiePath });
       res.json({ data: { ok: true } });

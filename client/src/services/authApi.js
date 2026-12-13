@@ -1,4 +1,5 @@
 import { apiRequest } from './apiClient.js';
+import { getStoredRefreshToken } from '../store/authStore.js';
 
 export const authApi = {
   signup: (payload) =>
@@ -13,15 +14,29 @@ export const authApi = {
       body: JSON.stringify(payload),
     }),
 
-  refresh: () =>
-    apiRequest(
+  refresh: () => {
+    const refreshToken = getStoredRefreshToken();
+    return apiRequest(
       '/auth/refresh',
-      { method: 'POST' },
+      {
+        method: 'POST',
+        body: JSON.stringify(refreshToken ? { refreshToken } : {}),
+      },
       false
-    ),
+    );
+  },
 
-  logout: () =>
-    apiRequest('/auth/logout', { method: 'POST' }, false),
+  logout: () => {
+    const refreshToken = getStoredRefreshToken();
+    return apiRequest(
+      '/auth/logout',
+      {
+        method: 'POST',
+        body: JSON.stringify(refreshToken ? { refreshToken } : {}),
+      },
+      false
+    );
+  },
 
   forgotPassword: (email) =>
     apiRequest('/auth/forgot-password', {

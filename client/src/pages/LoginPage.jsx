@@ -27,7 +27,7 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const data = await authApi.login({ username, password });
-      setSession(data.user, data.accessToken);
+      setSession(data.user, data.accessToken, data.refreshToken);
       const target = data.user?.role === ROLES.ADMIN ? ROUTES.ADMIN_ROOT : redirectTo;
       navigate(target, { replace: true });
     } catch (err) {

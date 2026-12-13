@@ -1,4 +1,4 @@
-import { useAuthStore } from '../store/authStore.js';
+import { getStoredRefreshToken, useAuthStore } from '../store/authStore.js';
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '');
 
@@ -6,14 +6,19 @@ let refreshPromise = null;
 
 async function refreshAccessToken() {
   if (!refreshPromise) {
+    const refreshToken = getStoredRefreshToken();
     refreshPromise = fetch(`${API_BASE}/auth/refresh`, {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(refreshToken ? { refreshToken } : {}),
       credentials: 'include',
     })
       .then(async (res) => {
         if (!res.ok) throw new Error('Refresh failed');
         const json = await res.json();
-        useAuthStore.getState().setSession(json.data.user, json.data.accessToken);
+        useAuthStore
+          .getState()
+          .setSession(json.data.user, json.data.accessToken, json.data.refreshToken);
         return json.data.accessToken;
       })
       .catch((err) => {

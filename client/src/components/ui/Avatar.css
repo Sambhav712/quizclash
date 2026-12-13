@@ -1,0 +1,60 @@
+.qc-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  background-color: var(--player-color);
+  color: var(--neutral-0);
+  font-weight: var(--weight-extrabold);
+  flex-shrink: 0;
+  border: 2px solid var(--color-bg);
+  letter-spacing: -0.02em;
+}
+
+.qc-avatar--sm {
+  width: 32px;
+  height: 32px;
+  font-size: var(--text-caption);
+}
+
+.qc-avatar--md {
+  width: 40px;
+  height: 40px;
+  font-size: var(--text-small);
+}
+
+.qc-avatar--lg {
+  width: 56px;
+  height: 56px;
+  font-size: var(--text-h3);
+}
+
+.qc-avatar--speaking {
+  animation: qc-pulse-ring 1.4s ease-out infinite;
+  border-color: var(--color-success);
+}
+
+.qc-avatar-group {
+  display: inline-flex;
+  align-items: center;
+}
+
+.qc-avatar-group .qc-avatar + .qc-avatar {
+  margin-left: -10px;
+}
+
+.qc-avatar-group__more {
+  margin-left: -10px;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface);
+  border: 2px solid var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-bold);
+}
+

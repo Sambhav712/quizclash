@@ -1,0 +1,84 @@
+.qc-progress {
+  width: 100%;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface);
+  overflow: hidden;
+}
+
+.qc-progress__fill {
+  height: 100%;
+  width: var(--progress-value);
+  border-radius: var(--radius-full);
+  transition: width 160ms linear;
+}
+
+.qc-progress__fill--primary {
+  background: var(--gradient-primary);
+}
+
+.qc-progress__fill--success {
+  background-color: var(--color-success);
+}
+
+.qc-progress__fill--warning {
+  background-color: var(--color-warning);
+}
+
+.qc-progress__fill--danger {
+  background-color: var(--color-danger);
+}
+
+.qc-circ-timer {
+  position: relative;
+  width: var(--timer-size, 76px);
+  height: var(--timer-size, 76px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.qc-circ-timer__svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.qc-circ-timer__track {
+  fill: none;
+  stroke: var(--color-surface);
+  stroke-width: 6;
+}
+
+.qc-circ-timer__ring {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 160ms linear, stroke var(--duration-base) var(--ease-standard);
+}
+
+.qc-circ-timer--primary .qc-circ-timer__ring {
+  stroke: var(--color-primary);
+}
+
+.qc-circ-timer--warning .qc-circ-timer__ring {
+  stroke: var(--color-warning);
+}
+
+.qc-circ-timer--danger .qc-circ-timer__ring {
+  stroke: var(--color-danger);
+}
+
+.qc-circ-timer__value {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  font-weight: var(--weight-extrabold);
+  color: var(--color-text);
+}
+
+.qc-circ-timer--danger .qc-circ-timer__value {
+  color: var(--color-danger);
+}
+

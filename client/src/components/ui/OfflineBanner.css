@@ -1,0 +1,16 @@
+.qc-offline-banner {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-toast);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background-color: var(--color-warning-bg);
+  border-bottom: 1px solid var(--color-warning-border);
+  color: var(--color-warning);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+}
+

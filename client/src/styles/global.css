@@ -1,33 +1,64 @@
 body {
   font-family: var(--font-sans);
-  font-size: var(--font-base);
-  line-height: 1.55;
+  font-size: var(--text-body);
+  line-height: var(--leading-normal);
   background-color: var(--color-bg);
   background-image:
-    radial-gradient(ellipse 60% 45% at 10% -5%, var(--color-bg-accent-1), transparent 70%),
-    radial-gradient(ellipse 55% 40% at 90% 5%, var(--color-bg-accent-2), transparent 70%);
+    radial-gradient(ellipse 65% 45% at 8% -5%, var(--color-bg-accent-1), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 92% 4%, var(--color-bg-accent-2), transparent 70%);
   background-attachment: fixed;
   color: var(--color-text);
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color var(--duration-base) var(--ease-standard),
+    color var(--duration-base) var(--ease-standard);
 }
 
 h1,
 h2,
+h3,
+h4 {
+  letter-spacing: -0.025em;
+  line-height: var(--leading-snug);
+  color: var(--color-text);
+}
+
+h1 {
+  font-size: var(--text-h1);
+  font-weight: var(--weight-extrabold);
+}
+
+h2 {
+  font-size: var(--text-h2);
+  font-weight: var(--weight-bold);
+}
+
 h3 {
-  letter-spacing: -0.02em;
-  line-height: 1.25;
+  font-size: var(--text-h3);
+  font-weight: var(--weight-bold);
+}
+
+h4 {
+  font-size: var(--text-h4);
+  font-weight: var(--weight-semibold);
 }
 
 a {
   color: var(--color-primary);
   text-decoration: none;
-  transition: color 150ms ease, opacity 150ms ease;
+  transition: color var(--duration-fast) var(--ease-standard),
+    opacity var(--duration-fast) var(--ease-standard);
 }
 
 a:hover {
-  text-decoration: none;
-  opacity: 0.85;
+  opacity: 0.88;
+}
+
+code,
+kbd,
+pre {
+  font-family: var(--font-mono);
 }
 
 :focus-visible {
@@ -35,11 +66,18 @@ a:hover {
   outline-offset: 2px;
 }
 
+::selection {
+  background-color: var(--color-primary-soft);
+  color: var(--color-text);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

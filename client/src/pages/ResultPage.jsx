@@ -1,11 +1,15 @@
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { Award, BarChart3, BookOpen, RotateCcw, Trophy } from 'lucide-react';
 import { roomApi } from '../services/roomApi.js';
-import { ROUTES } from '../constants/routes.constants.js';
+import { buildReportPath, ROUTES } from '../constants/routes.constants.js';
 import { formatMs } from '../utils/formatTime.js';
-import { PlayerAvatar } from '../components/PlayerAvatar.jsx';
-import { Loader } from '../components/Loader.jsx';
 import { t } from '../i18n/index.js';
+import { PlayerAvatar } from '../components/PlayerAvatar.jsx';
+import { PageHeader } from '../components/ui/PageHeader.jsx';
+import { Card, StatCard } from '../components/ui/Card.jsx';
+import { Badge } from '../components/ui/Badge.jsx';
+import { ErrorState, Skeleton } from '../components/ui/Feedback.jsx';
 import './ResultPage.css';
 
 export default function ResultPage() {
@@ -17,60 +21,94 @@ export default function ResultPage() {
     enabled: Boolean(roomId),
   });
 
-  if (isLoading) return <Loader label={t('result.loading')} />;
+  if (isLoading) {
+    return (
+      <main className="container page-shell">
+        <Skeleton className="result-page__skeleton" />
+      </main>
+    );
+  }
   if (error) {
     return (
       <main className="container page-shell">
-        <p className="error-text">{error.message}</p>
+        <ErrorState title={t('app.errorTitle')} message={error.message} />
       </main>
     );
   }
   if (!data) return null;
 
+  const topThree = data.ranking.slice(0, 3);
+
   return (
     <main className="container page-shell">
-      <section className="card result-page__header">
-        <div>
-          <h1>
-            {t('result.title')} — {data.room.topic}
-          </h1>
-          <p className="text-muted">
-            {data.room.mode} · {data.room.difficulty}
-          </p>
-        </div>
-        <div className="row-wrap">
-          <Link to={ROUTES.WRONG_QUESTIONS} className="btn btn--secondary">
-            {t('result.reviewWrong')}
-          </Link>
-          <Link to={ROUTES.DASHBOARD} className="btn btn--primary">
-            {t('app.backToDashboard')}
-          </Link>
-        </div>
-      </section>
+      <PageHeader
+        badge={<Badge variant="primary">{data.room.topic}</Badge>}
+        title={t('result.title')}
+        subtitle={`${data.room.mode} · ${data.room.difficulty}`}
+        actions={
+          <>
+            <Link to={buildReportPath(roomId)} className="btn btn--secondary">
+              <BarChart3 size={16} aria-hidden="true" />
+              <span>{t('result.viewReport')}</span>
+            </Link>
+            <Link to={ROUTES.WRONG_QUESTIONS} className="btn btn--secondary">
+              <BookOpen size={16} aria-hidden="true" />
+              <span>{t('result.reviewWrong')}</span>
+            </Link>
+            <Link to={ROUTES.DASHBOARD} className="btn btn--primary">
+              <RotateCcw size={16} aria-hidden="true" />
+              <span>{t('result.playAgain')}</span>
+            </Link>
+          </>
+        }
+      />
+
+      {topThree.length > 0 ? (
+        <section className="card stack-md">
+          <h2>
+            <Trophy size={20} aria-hidden="true" /> {t('result.podiumTitle')}
+          </h2>
+          <div className="result-page__podium">
+            {topThree.map((player) => (
+              <div
+                key={player.userId}
+                className={`result-page__podium-card result-page__podium-card--${player.rank}`}
+              >
+                <span className="result-page__rank-pill">#{player.rank}</span>
+                <PlayerAvatar username={player.username} color={player.color} />
+                <strong>{player.username}</strong>
+                <span className="result-page__podium-score">{player.score}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <div className="result-page__grid">
-        <section className="card stack-md">
+        <Card className="stack-md">
           <h2>{t('result.personalTitle')}</h2>
           <div className="result-page__stats">
-            <div className="result-page__stat">
-              <span className="text-muted">{t('result.score')}</span>
-              <strong>{data.personal.score}</strong>
-            </div>
-            <div className="result-page__stat">
-              <span className="text-muted">{t('result.accuracy')}</span>
-              <strong>{data.personal.accuracy}%</strong>
-            </div>
-            <div className="result-page__stat">
-              <span className="text-muted">{t('result.avgTime')}</span>
-              <strong>{formatMs(data.personal.avgTimeMs)}</strong>
-            </div>
+            <StatCard label={t('result.score')} value={data.personal.score ?? 0} />
+            <StatCard
+              label={t('result.accuracy')}
+              value={data.personal.accuracy ?? 0}
+              suffix="%"
+              accent="success"
+            />
+            <StatCard
+              label={t('result.avgTime')}
+              value={formatMs(data.personal.avgTimeMs)}
+              animate={false}
+              accent="secondary"
+            />
           </div>
+          {data.aiSummary?.headline ? <p className="text-muted">{data.aiSummary.headline}</p> : null}
+        </Card>
 
-          {data.aiSummary?.headline ? <p>{data.aiSummary.headline}</p> : null}
-        </section>
-
-        <section className="card stack-md">
-          <h2>{t('result.rankingTitle')}</h2>
+        <Card className="stack-md">
+          <h2>
+            <Award size={20} aria-hidden="true" /> {t('result.rankingTitle')}
+          </h2>
           <ul className="result-page__ranking">
             {data.ranking.map((r) => (
               <li key={r.userId} className="result-page__rank-row">
@@ -86,7 +124,7 @@ export default function ResultPage() {
               </li>
             ))}
           </ul>
-        </section>
+        </Card>
       </div>
     </main>
   );

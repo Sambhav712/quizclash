@@ -13,6 +13,9 @@ import { SOCKET_EVENTS } from '../constants/socket.constants.js';
 import { ROOM_STATUSES } from '../constants/game.constants.js';
 import { QuestionCard } from '../components/QuestionCard.jsx';
 import { TimerBar } from '../components/TimerBar.jsx';
+import { CircularTimer } from '../components/ui/Progress.jsx';
+import { Badge } from '../components/ui/Badge.jsx';
+import { Tabs } from '../components/ui/Tabs.jsx';
 import { Scoreboard } from '../components/Scoreboard.jsx';
 import { ChatPanel } from '../components/ChatPanel.jsx';
 import { VideoGrid } from '../components/VideoGrid.jsx';
@@ -109,6 +112,31 @@ export default function GamePage() {
     }
   }, [room?.status, roomId, navigate]);
 
+  const isPlayerOutEarly = me?.status === 'out' || warningModal?.type === 'out';
+  const isRoundOpenEarly = currentRound?.status === 'open' && remainingMs > 0;
+  const answerDisabledEarly =
+    !isRoundOpenEarly || cooldownLeftSec > 0 || isPlayerOutEarly || Boolean(reveal);
+
+  useEffect(() => {
+    const onKeyDown = (event) => {
+      const tag = event.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (event.key >= '1' && event.key <= '4') {
+        const idx = Number(event.key) - 1;
+        if (currentQuestion?.options?.[idx] !== undefined && !answerDisabledEarly && socket) {
+          setSelectedOption(idx);
+          socket.emit(SOCKET_EVENTS.GAME_ANSWER, {
+            roomId,
+            questionId: currentQuestion.id,
+            option: idx,
+          });
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [socket, roomId, currentQuestion, answerDisabledEarly]);
+
   if (isLoading) return <Loader label={t('game.joining')} />;
   if (error) {
     return (
@@ -150,6 +178,27 @@ export default function GamePage() {
 
       <div className="game-page__layout">
         <div className="game-page__main">
+          {isPlayerOut ? (
+            <div className="error-text" role="status">
+              {t('game.spectatorBanner')}
+            </div>
+          ) : null}
+
+          {currentRound ? (
+            <div className="game-page__hud">
+              <div className="game-page__hud-meta">
+                <Badge variant="primary">
+                  {t('game.progress', {
+                    current: (currentRound?.questionIndex ?? room.currentIndex ?? 0) + 1,
+                    total: room.totalQuestions,
+                  })}
+                </Badge>
+                <span className="text-muted">{t('game.keyboardHint')}</span>
+              </div>
+              <CircularTimer remainingMs={remainingMs} progressPct={progressPct} size={64} />
+            </div>
+          ) : null}
+
           {currentRound ? <TimerBar remainingMs={remainingMs} progressPct={progressPct} /> : null}
 
           <WinnerBanner winner={winnerBanner} timedOut={reveal?.timedOut} />
@@ -169,31 +218,16 @@ export default function GamePage() {
         </div>
 
         <aside className="game-page__sidebar card" aria-label={t('game.scoreboardTab')}>
-          <div className="game-page__tabs">
-            <button
-              type="button"
-              className={`btn ${mobileTab === 'scoreboard' ? 'btn--primary' : 'btn--secondary'}`}
-              onClick={() => setMobileTab('scoreboard')}
-            >
-              {t('game.scoreboardTab')}
-            </button>
-            <button
-              type="button"
-              className={`btn ${mobileTab === 'chat' ? 'btn--primary' : 'btn--secondary'}`}
-              onClick={() => setMobileTab('chat')}
-            >
-              {t('game.chatTab')}
-            </button>
-            {room.mode !== 'solo' ? (
-              <button
-                type="button"
-                className={`btn ${mobileTab === 'video' ? 'btn--primary' : 'btn--secondary'}`}
-                onClick={() => setMobileTab('video')}
-              >
-                {t('game.videoTab')}
-              </button>
-            ) : null}
-          </div>
+          <Tabs
+            label={t('game.scoreboardTab')}
+            activeKey={mobileTab}
+            onChange={setMobileTab}
+            items={[
+              { key: 'scoreboard', label: t('game.scoreboardTab') },
+              { key: 'chat', label: t('game.chatTab') },
+              ...(room.mode !== 'solo' ? [{ key: 'video', label: t('game.videoTab') }] : []),
+            ]}
+          />
 
           <div
             className={`game-page__panel ${mobileTab === 'scoreboard' ? 'game-page__panel--active' : ''}`.trim()}

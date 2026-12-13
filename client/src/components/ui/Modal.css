@@ -1,0 +1,49 @@
+.qc-modal {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  animation: qc-fade-in var(--duration-fast) var(--ease-standard);
+}
+
+.qc-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-backdrop);
+  backdrop-filter: blur(6px);
+}
+
+.qc-modal__panel {
+  position: relative;
+  width: 100%;
+  max-width: 30rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  animation: qc-slide-up var(--duration-base) var(--ease-standard);
+}
+
+.qc-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.qc-modal__title {
+  font-size: var(--text-h3);
+}
+
+.qc-modal__body {
+  color: var(--color-text-secondary);
+}
+
+.qc-modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+

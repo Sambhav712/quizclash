@@ -1,0 +1,93 @@
+.qc-barchart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.qc-barchart__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.qc-barchart__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--text-small);
+}
+
+.qc-barchart__label {
+  color: var(--color-text-secondary);
+  font-weight: var(--weight-medium);
+}
+
+.qc-barchart__value {
+  font-family: var(--font-mono);
+  color: var(--color-text);
+}
+
+.qc-barchart__track {
+  height: 10px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface);
+  overflow: hidden;
+}
+
+.qc-barchart__fill {
+  height: 100%;
+  width: var(--bar-width);
+  border-radius: var(--radius-full);
+  background: var(--gradient-primary);
+  transition: width var(--duration-slow) var(--ease-standard);
+}
+
+.qc-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.qc-pagination__info {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--color-text-muted);
+}
+
+.qc-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.qc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-small);
+}
+
+.qc-table th,
+.qc-table td {
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.qc-table th {
+  font-size: var(--text-caption);
+  font-weight: var(--weight-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+.qc-table tbody tr:hover {
+  background-color: var(--color-surface);
+}
+
+.qc-table-empty {
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--color-text-muted);
+}
+

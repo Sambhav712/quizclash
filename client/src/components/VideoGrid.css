@@ -12,7 +12,7 @@
 
 .video-grid__tiles {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2);
 }
 
@@ -22,32 +22,75 @@
   border-radius: var(--radius-md);
   overflow: hidden;
   border: 2px solid var(--player-color);
-  background-color: var(--color-bg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  background-color: var(--color-bg-subtle);
+  transition: transform var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.video-grid__tile--speaking {
+  border-color: var(--color-success);
+  box-shadow: var(--shadow-glow-success);
 }
 
 .video-grid__video {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
 }
 
 .video-grid__avatar-box {
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
+  background: var(--gradient-surface);
+}
+
+.video-grid__footer {
+  position: absolute;
+  left: var(--space-1);
+  right: var(--space-1);
+  bottom: var(--space-1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  pointer-events: none;
 }
 
 .video-grid__name {
-  position: absolute;
-  left: var(--space-1);
-  bottom: var(--space-1);
-  padding: 2px var(--space-2);
-  border-radius: var(--radius-sm);
-  background-color: var(--color-surface-elevated);
-  font-size: 0.75rem;
-  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  background-color: rgba(2, 6, 23, 0.72);
+  color: var(--neutral-0);
+  font-size: 0.72rem;
+  font-weight: var(--weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
+.video-grid__muted-badge {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  background-color: var(--color-danger);
+  color: var(--neutral-0);
+  flex-shrink: 0;
+}
+
+.video-grid__overflow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-color: var(--color-border-strong);
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  font-weight: var(--weight-bold);
+  color: var(--color-text-secondary);
+}

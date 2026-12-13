@@ -2,7 +2,9 @@ import { Component } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAuthBootstrap } from './hooks/useAuth.js';
+import { useTheme } from './hooks/useTheme.js';
 import { Navbar } from './components/Navbar.jsx';
+import { OfflineBanner } from './components/ui/OfflineBanner.jsx';
 import { AppRoutes } from './routes/AppRoutes.jsx';
 import { t } from './i18n/index.js';
 
@@ -42,10 +44,13 @@ class ErrorBoundary extends Component {
 
 function AppShell() {
   useAuthBootstrap();
+  const { isDark, toggleTheme } = useTheme();
+
   return (
     <>
-      <Navbar />
-      <AppRoutes />
+      <OfflineBanner />
+      <Navbar isDark={isDark} onToggleTheme={toggleTheme} />
+      <AppRoutes isDark={isDark} onToggleTheme={toggleTheme} />
     </>
   );
 }

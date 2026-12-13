@@ -1,12 +1,16 @@
 .container {
   width: 100%;
-  max-width: 76rem;
+  max-width: var(--container-max);
   margin-inline: auto;
   padding-inline: var(--space-4);
 }
 
+.container--narrow {
+  max-width: var(--container-narrow);
+}
+
 .page-shell {
-  padding-block: var(--space-6) var(--space-8);
+  padding-block: var(--space-6) var(--space-10);
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
@@ -26,13 +30,20 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: 44px;
+  min-height: var(--touch-target);
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-md);
   border: 1px solid transparent;
-  font-weight: 600;
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-small);
   letter-spacing: -0.01em;
-  transition: transform 140ms ease, box-shadow 180ms ease, background-color 150ms ease, border-color 150ms ease;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-base) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    opacity var(--duration-fast) var(--ease-standard);
 }
 
 .btn:hover:not(:disabled) {
@@ -44,7 +55,7 @@
 }
 
 .btn:disabled {
-  opacity: 0.55;
+  opacity: 0.52;
   cursor: not-allowed;
 }
 
@@ -55,7 +66,7 @@
 }
 
 .btn--primary:hover:not(:disabled) {
-  box-shadow: 0 12px 32px rgba(91, 80, 246, 0.42);
+  box-shadow: var(--shadow-lg), var(--shadow-glow);
 }
 
 .btn--secondary {
@@ -66,12 +77,40 @@
 
 .btn--secondary:hover:not(:disabled) {
   border-color: var(--color-border-strong);
+  background-color: var(--color-surface-hover);
+}
+
+.btn--ghost {
+  background-color: transparent;
+  color: var(--color-text-secondary);
+}
+
+.btn--ghost:hover:not(:disabled) {
+  background-color: var(--color-surface);
+  color: var(--color-text);
 }
 
 .btn--danger {
   background-color: var(--color-danger-bg);
   color: var(--color-danger);
-  border-color: var(--color-danger);
+  border-color: var(--color-danger-border);
+}
+
+.btn--danger:hover:not(:disabled) {
+  box-shadow: var(--shadow-glow-danger);
+}
+
+.btn--sm {
+  min-height: 36px;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-caption);
+  border-radius: var(--radius-sm);
+}
+
+.btn--lg {
+  min-height: 50px;
+  padding: var(--space-3) var(--space-6);
+  font-size: var(--text-body);
 }
 
 .field {
@@ -81,35 +120,61 @@
 }
 
 .field__label {
-  font-size: var(--font-sm);
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
   color: var(--color-text);
 }
 
+.field__hint {
+  font-size: var(--text-caption);
+  color: var(--color-text-muted);
+}
+
+.field__error {
+  font-size: var(--text-caption);
+  color: var(--color-danger);
+  font-weight: var(--weight-medium);
+}
+
 .field__input {
-  min-height: 46px;
+  min-height: var(--touch-target);
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background-color: var(--color-bg);
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text);
+  width: 100%;
+  transition: border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
 }
 
-.field__input:hover {
+.field__input:hover:not(:disabled) {
   border-color: var(--color-border-strong);
 }
 
 .field__input:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px var(--color-bg-accent-1);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+
+.field__input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .error-text {
   color: var(--color-danger);
   background-color: var(--color-danger-bg);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  font-size: var(--font-sm);
-  font-weight: 600;
+  border: 1px solid var(--color-danger-border);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--text-small);
+  font-weight: var(--weight-semibold);
+}
+
+@media (min-width: 768px) {
+  .container {
+    padding-inline: var(--space-6);
+  }
 }

@@ -1,0 +1,59 @@
+.qc-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.qc-icon-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.qc-icon-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.qc-icon-btn--sm {
+  width: 36px;
+  height: 36px;
+}
+
+.qc-icon-btn--md {
+  width: var(--touch-target);
+  height: var(--touch-target);
+}
+
+.qc-icon-btn--ghost {
+  background-color: transparent;
+  color: var(--color-text-secondary);
+}
+
+.qc-icon-btn--ghost:hover:not(:disabled) {
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+.qc-icon-btn--secondary {
+  background-color: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.qc-icon-btn--secondary:hover:not(:disabled) {
+  border-color: var(--color-border-strong);
+}
+
+.qc-icon-btn--danger {
+  background-color: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
+  color: var(--color-danger);
+}
+

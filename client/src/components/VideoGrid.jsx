@@ -1,9 +1,13 @@
 import { useEffect, useRef } from 'react';
+import { Mic, MicOff, PhoneOff, Video, VideoOff } from 'lucide-react';
 import { PlayerAvatar } from './PlayerAvatar.jsx';
+import { Button } from './ui/Button.jsx';
 import { t } from '../i18n/index.js';
 import './VideoGrid.css';
 
-function VideoTile({ username, color, stream, camActive, muted }) {
+const MAX_VISIBLE_TILES = 7;
+
+function VideoTile({ username, color, stream, camActive, micActive, muted, speaking = false }) {
   const videoRef = useRef(null);
 
   useEffect(() => {
@@ -17,7 +21,10 @@ function VideoTile({ username, color, stream, camActive, muted }) {
   }, [stream, camActive]);
 
   return (
-    <div className="video-grid__tile" style={{ '--player-color': color || 'var(--color-primary)' }}>
+    <div
+      className={`video-grid__tile ${speaking ? 'video-grid__tile--speaking' : ''}`.trim()}
+      style={{ '--player-color': color || 'var(--color-primary)' }}
+    >
       {stream && camActive ? (
         <video
           ref={videoRef}
@@ -31,7 +38,14 @@ function VideoTile({ username, color, stream, camActive, muted }) {
           <PlayerAvatar username={username} color={color} />
         </div>
       )}
-      <span className="video-grid__name">{username}</span>
+      <div className="video-grid__footer">
+        <span className="video-grid__name">{username}</span>
+        {!micActive ? (
+          <span className="video-grid__muted-badge" aria-label={t('game.videoMicOff')}>
+            <MicOff size={12} aria-hidden="true" />
+          </span>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -51,32 +65,49 @@ export function VideoGrid({
   onToggleCam,
   onToggleMic,
 }) {
+  const visiblePlayers = players.slice(0, MAX_VISIBLE_TILES);
+  const overflowCount = Math.max(0, players.length - visiblePlayers.length);
+
   return (
     <section className="video-grid" aria-label={t('game.videoTab')}>
       <div className="video-grid__controls">
         {!inCall ? (
-          <button type="button" className="btn btn--primary" onClick={onStart}>
+          <Button variant="primary" size="sm" onClick={onStart} iconLeft={<Video size={14} />}>
             {t('game.videoJoin')}
-          </button>
+          </Button>
         ) : (
           <>
-            <button type="button" className="btn btn--secondary" onClick={onToggleCam}>
+            <Button
+              variant={camOn ? 'secondary' : 'danger'}
+              size="sm"
+              onClick={onToggleCam}
+              iconLeft={camOn ? <Video size={14} /> : <VideoOff size={14} />}
+            >
               {camOn ? t('game.videoCamOn') : t('game.videoCamOff')}
-            </button>
-            <button type="button" className="btn btn--secondary" onClick={onToggleMic}>
+            </Button>
+            <Button
+              variant={micOn ? 'secondary' : 'danger'}
+              size="sm"
+              onClick={onToggleMic}
+              iconLeft={micOn ? <Mic size={14} /> : <MicOff size={14} />}
+            >
               {micOn ? t('game.videoMicOn') : t('game.videoMicOff')}
-            </button>
-            <button type="button" className="btn btn--danger" onClick={onStop}>
+            </Button>
+            <Button variant="danger" size="sm" onClick={onStop} iconLeft={<PhoneOff size={14} />}>
               {t('game.videoLeave')}
-            </button>
+            </Button>
           </>
         )}
       </div>
 
-      {error ? <p className="error-text">{error}</p> : null}
+      {error ? (
+        <p className="error-text" role="alert">
+          {error}
+        </p>
+      ) : null}
 
       <div className="video-grid__tiles">
-        {players.slice(0, 8).map((p) => {
+        {visiblePlayers.map((p) => {
           const peerId = String(p.userId);
           const isMe = peerId === String(myUserId);
           const stream = isMe ? localStream : remoteStreams[peerId];
@@ -89,6 +120,7 @@ export function VideoGrid({
             : remoteState
               ? Boolean(remoteState.camOn)
               : hasLiveVideoTrack;
+          const micActive = isMe ? inCall && micOn : remoteState ? Boolean(remoteState.micOn) : true;
 
           return (
             <VideoTile
@@ -97,12 +129,18 @@ export function VideoGrid({
               color={p.color}
               stream={stream}
               camActive={camActive}
+              micActive={micActive}
               muted={isMe}
             />
           );
         })}
+
+        {overflowCount > 0 ? (
+          <div className="video-grid__tile video-grid__overflow">
+            <span>{t('game.videoMore', { count: overflowCount })}</span>
+          </div>
+        ) : null}
       </div>
     </section>
   );
 }
-

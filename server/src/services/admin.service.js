@@ -1,4 +1,3 @@
-import { PDFParse } from 'pdf-parse';
 import { Question } from '../models/question.model.js';
 import { QuestionAnswer } from '../models/questionAnswer.model.js';
 import { Topic } from '../models/topic.model.js';

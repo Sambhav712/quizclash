@@ -20,7 +20,7 @@ import './ProfilePage.css';
 const COLOR_SWATCHES = ['#0284c7', '#0d9488', '#15803d', '#ea580c', '#dc2626', '#1e293b'];
 
 export default function ProfilePage({ isDark, onToggleTheme }) {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const setUser = useAuthStore((s) => s.setUser);
   const clearSession = useAuthStore((s) => s.clearSession);
   const [activeTab, setActiveTab] = useState('account');

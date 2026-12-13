@@ -60,8 +60,6 @@ export function VideoGrid({
   localStream,
   remoteStreams,
   peerStates,
-  onStart,
-  onStop,
   onToggleCam,
   onToggleMic,
 }) {

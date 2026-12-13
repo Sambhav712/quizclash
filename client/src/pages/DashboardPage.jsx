@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, CheckCircle2, Flame, Play, PlusCircle, Trophy, Users } from 'lucide-react';
@@ -51,13 +51,17 @@ export default function DashboardPage() {
   const [chartRange, setChartRange] = useState('7d');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const initializedCountRef = useRef(false);
 
   useEffect(() => {
     if (!topic && topics.length > 0) setTopic(topics[0].name);
     if (difficulties.length > 0 && !difficulties.some((d) => d.key === difficulty)) {
       setDifficulty(difficulties[0].key);
     }
-    if (config?.defaultQuestionCount) setTotalQuestions(config.defaultQuestionCount);
+    if (!initializedCountRef.current && config?.defaultQuestionCount) {
+      initializedCountRef.current = true;
+      setTotalQuestions(config.defaultQuestionCount);
+    }
   }, [topics, difficulties, config, topic, difficulty]);
 
   const handleCreateRoom = async (e) => {

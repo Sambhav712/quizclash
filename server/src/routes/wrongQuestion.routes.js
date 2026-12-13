@@ -9,6 +9,7 @@ export function createWrongQuestionRoutes(wrongQuestionController) {
   router.get(API_ROUTES.WRONG_QUESTIONS_LIST, wrongQuestionController.list);
   router.get(API_ROUTES.WRONG_QUESTIONS_ONE, wrongQuestionController.getOne);
   router.post(API_ROUTES.WRONG_QUESTIONS_MASTER, wrongQuestionController.markMastered);
+  router.post(API_ROUTES.WRONG_QUESTIONS_VARIATION, wrongQuestionController.generateVariation);
 
   return router;
 }

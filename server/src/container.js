@@ -47,7 +47,7 @@ export function createContainer() {
   const presenceService = new PresenceService(roomPlayerRepo, settingsService);
   const chatService = new ChatService(settingsService);
   const summaryService = new SummaryService(roomRepo, roomPlayerRepo, submissionRepo, aiClient);
-  const wrongQuestionService = new WrongQuestionService(wrongQuestionRepo, questionRepo);
+  const wrongQuestionService = new WrongQuestionService(wrongQuestionRepo, questionRepo, aiClient);
   const socialService = new SocialService();
   const scheduler = new RoundScheduler();
 

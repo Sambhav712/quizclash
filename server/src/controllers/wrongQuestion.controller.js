@@ -16,6 +16,18 @@ export function createWrongQuestionController(wrongQuestionService) {
       const updated = await wrongQuestionService.markMastered(req.params.id, req.user.id);
       res.json({ data: updated });
     }),
+
+    generateVariation: asyncHandler(async (req, res) => {
+      const mode = ['same', 'easier', 'harder'].includes(req.body?.difficultyMode)
+        ? req.body.difficultyMode
+        : 'same';
+      const variation = await wrongQuestionService.generateVariation(
+        req.params.id,
+        req.user.id,
+        mode
+      );
+      res.json({ data: variation });
+    }),
   };
 }
 

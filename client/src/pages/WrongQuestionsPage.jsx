@@ -1,18 +1,33 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Clock, Play, RotateCcw } from 'lucide-react';
+import { Clock, Eye, EyeOff, Play, RotateCcw } from 'lucide-react';
 import { wrongQuestionApi } from '../services/wrongQuestionApi.js';
 import { Loader } from '../components/Loader.jsx';
 import { Badge } from '../components/ui/Badge.jsx';
 import { Button } from '../components/ui/Button.jsx';
+import { SegmentedControl } from '../components/ui/SegmentedControl.jsx';
 import { t } from '../i18n/index.js';
 import './WrongQuestionsPage.css';
 
 function PracticeItem({ item, onMarkMastered, masterPending }) {
-  const limitSec = item.question?.timeLimitSec || 30;
+  const baseLimitSec = item.question?.timeLimitSec || 30;
+  const [solutionVisible, setSolutionVisible] = useState(false);
+  const [hasViewedSolution, setHasViewedSolution] = useState(false);
+  const [variationMode, setVariationMode] = useState('same');
+  const [activeVariation, setActiveVariation] = useState(null);
+  const [variationLoading, setVariationLoading] = useState(false);
+  const [variationError, setVariationError] = useState('');
+
   const [practicing, setPracticing] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState(limitSec);
+  const [secondsLeft, setSecondsLeft] = useState(baseLimitSec);
   const [pickedOption, setPickedOption] = useState(null);
+
+  const displayedQuestion = activeVariation || item.question;
+  const activeLimitSec = displayedQuestion?.timeLimitSec || baseLimitSec;
+  const activeCorrectOption = activeVariation
+    ? activeVariation.correctOption
+    : item.answer?.correctOption;
+  const activeSolutionText = activeVariation ? activeVariation.solution : item.answer?.solution;
 
   useEffect(() => {
     if (!practicing || pickedOption !== null || secondsLeft <= 0) return undefined;
@@ -22,9 +37,37 @@ function PracticeItem({ item, onMarkMastered, masterPending }) {
     return () => clearInterval(id);
   }, [practicing, pickedOption, secondsLeft]);
 
-  const startPractice = () => {
+  const handleToggleSolution = () => {
+    setSolutionVisible((prev) => {
+      const next = !prev;
+      if (next) setHasViewedSolution(true);
+      return next;
+    });
+  };
+
+  const handleStartPractice = async () => {
+    setVariationError('');
     setPickedOption(null);
-    setSecondsLeft(limitSec);
+
+    if (hasViewedSolution) {
+      setVariationLoading(true);
+      try {
+        const fresh = await wrongQuestionApi.getVariation(item.id, variationMode);
+        setActiveVariation(fresh);
+        setSecondsLeft(fresh.timeLimitSec || baseLimitSec);
+        setSolutionVisible(false);
+        setPracticing(true);
+      } catch (err) {
+        setVariationError(err.message);
+      } finally {
+        setVariationLoading(false);
+      }
+      return;
+    }
+
+    setActiveVariation(null);
+    setSecondsLeft(baseLimitSec);
+    setSolutionVisible(false);
     setPracticing(true);
   };
 
@@ -33,29 +76,33 @@ function PracticeItem({ item, onMarkMastered, masterPending }) {
   return (
     <article className="card wrong-page__item stack-md">
       <div className="wrong-page__meta">
-        <Badge variant="primary">{item.question?.topic}</Badge>
-        <Badge variant="secondary">{item.question?.difficulty}</Badge>
+        <Badge variant="primary">{displayedQuestion?.topic}</Badge>
+        <Badge variant="secondary">{displayedQuestion?.difficulty}</Badge>
         <Badge variant="neutral">
-          <Clock size={12} aria-hidden="true" /> {limitSec}s
+          <Clock size={12} aria-hidden="true" /> {activeLimitSec}s
         </Badge>
         <Badge variant="warning">{item.wrongCount}x</Badge>
       </div>
 
-      <h3>{item.question?.text}</h3>
+      <h3>{displayedQuestion?.text}</h3>
+
+      {hasViewedSolution && !practicing ? (
+        <p className="wrong-page__variation-note">{t('wrong.variationNotice')}</p>
+      ) : null}
 
       {practicing ? (
         <div className="stack-sm">
           <div className="wrong-page__practice-bar">
             <span className="wrong-page__timer">
-              {t('game.timeLeft')}: {secondsLeft}s / {limitSec}s
+              {t('game.timeLeft')}: {secondsLeft}s / {activeLimitSec}s
             </span>
             <Button size="sm" variant="ghost" onClick={() => setPracticing(false)}>
               {t('app.close')}
             </Button>
           </div>
           <div className="wrong-page__options">
-            {(item.question?.options || []).map((opt, idx) => {
-              const isCorrect = idx === item.answer?.correctOption;
+            {(displayedQuestion?.options || []).map((opt, idx) => {
+              const isCorrect = idx === activeCorrectOption;
               const isPicked = idx === pickedOption;
               const optClass = revealed
                 ? isCorrect
@@ -66,7 +113,7 @@ function PracticeItem({ item, onMarkMastered, masterPending }) {
                 : 'wrong-page__opt';
               return (
                 <button
-                  key={opt}
+                  key={`${idx}-${opt}`}
                   type="button"
                   disabled={revealed}
                   className={optClass}
@@ -80,24 +127,57 @@ function PracticeItem({ item, onMarkMastered, masterPending }) {
         </div>
       ) : null}
 
-      {(!practicing || revealed) && item.answer ? (
-        <div className="stack-sm">
+      {solutionVisible || revealed ? (
+        <div className="stack-sm wrong-page__solution">
           <p className="wrong-page__correct">
             <strong>{t('wrong.correctAnswer')}</strong>{' '}
-            {item.question?.options?.[item.answer.correctOption]}
+            {displayedQuestion?.options?.[activeCorrectOption]}
           </p>
-          <p className="text-muted">{item.answer.solution}</p>
+          <p className="text-muted">{activeSolutionText}</p>
         </div>
       ) : null}
 
-      <div className="row-wrap">
+      {variationError ? (
+        <p className="error-text" role="alert">
+          {variationError}
+        </p>
+      ) : null}
+
+      <div className="wrong-page__actions">
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={handleToggleSolution}
+          iconLeft={solutionVisible ? <EyeOff size={14} /> : <Eye size={14} />}
+        >
+          {solutionVisible ? t('wrong.hideSolution') : t('wrong.showSolution')}
+        </Button>
+
+        {hasViewedSolution ? (
+          <SegmentedControl
+            label={t('wrong.practiceVariation')}
+            value={variationMode}
+            onChange={setVariationMode}
+            options={[
+              { value: 'easier', label: t('wrong.variationEasier') },
+              { value: 'same', label: t('wrong.variationSame') },
+              { value: 'harder', label: t('wrong.variationHarder') },
+            ]}
+          />
+        ) : null}
+
         <Button
           size="sm"
           variant="primary"
-          onClick={startPractice}
+          loading={variationLoading}
+          onClick={handleStartPractice}
           iconLeft={practicing ? <RotateCcw size={14} /> : <Play size={14} />}
         >
-          {practicing ? t('app.retry') : `${t('wrong.practiceVariation')} (${limitSec}s)`}
+          {variationLoading
+            ? t('wrong.generatingVariation')
+            : hasViewedSolution
+              ? `${t('wrong.practiceModified')} (${activeLimitSec}s)`
+              : `${t('wrong.practiceQuestion')} (${baseLimitSec}s)`}
         </Button>
 
         {item.status === 'pending' ? (
@@ -137,7 +217,7 @@ export default function WrongQuestionsPage() {
     <main className="container page-shell">
       <section className="card wrong-page__header">
         <div>
-          <h1>{t('wrong.title')}</h1>
+          <h2>{t('wrong.title')}</h2>
           <p className="text-muted">{t('wrong.subtitle')}</p>
         </div>
         <div className="row-wrap">

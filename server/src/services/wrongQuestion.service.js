@@ -1,9 +1,10 @@
 import { NotFoundError } from '../utils/AppError.js';
 
 export class WrongQuestionService {
-  constructor(wrongQuestionRepo, questionRepo) {
+  constructor(wrongQuestionRepo, questionRepo, aiClient = null) {
     this.wrongQuestionRepo = wrongQuestionRepo;
     this.questionRepo = questionRepo;
+    this.aiClient = aiClient;
   }
 
   async listForUser(userId, status) {
@@ -56,6 +57,36 @@ export class WrongQuestionService {
       throw new NotFoundError('Wrong question not found');
     }
     return updated;
+  }
+
+  async generateVariation(id, userId, difficultyMode = 'same') {
+    const item = await this.getOwned(id, userId);
+    const q = item.questionId;
+    if (!q) throw new NotFoundError('Original question not found');
+    if (!this.aiClient) {
+      throw new NotFoundError('AI generator not available');
+    }
+
+    const variation = await this.aiClient.generateQuestionVariation({
+      text: q.text,
+      options: q.options,
+      difficulty: q.difficulty,
+      topic: q.topic,
+      timeLimitSec: q.timeLimitSec || 30,
+      variationDifficulty: difficultyMode,
+      userId,
+    });
+
+    return {
+      topic: q.topic,
+      difficulty: variation.difficulty || q.difficulty,
+      timeLimitSec: variation.timeLimitSec || q.timeLimitSec || 30,
+      text: variation.text,
+      options: variation.options,
+      correctOption: variation.correctOption,
+      solution: variation.solution,
+      trick: variation.trick || '',
+    };
   }
 }
 

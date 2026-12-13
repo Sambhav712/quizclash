@@ -41,6 +41,7 @@ export const API_ROUTES = Object.freeze({
   WRONG_QUESTIONS_LIST: '/',
   WRONG_QUESTIONS_ONE: '/:id',
   WRONG_QUESTIONS_MASTER: '/:id/master',
+  WRONG_QUESTIONS_VARIATION: '/:id/variation',
 
   REPORTS_BASE: '/reports',
   REPORTS_CREATE: '/',

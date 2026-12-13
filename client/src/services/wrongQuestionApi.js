@@ -8,5 +8,11 @@ export const wrongQuestionApi = {
     apiRequest(`/wrong-questions/${id}/master`, {
       method: 'POST',
     }),
+
+  getVariation: (id, difficultyMode = 'same') =>
+    apiRequest(`/wrong-questions/${id}/variation`, {
+      method: 'POST',
+      body: JSON.stringify({ difficultyMode }),
+    }),
 };
 

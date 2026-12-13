@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Play } from 'lucide-react';
 import { soloApi } from '../services/soloApi.js';
@@ -37,6 +37,7 @@ export default function SoloSetupPage() {
   const [totalQuestions, setTotalQuestions] = useState(5);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const initializedCountRef = useRef(false);
 
   const filteredTopics = useMemo(() => {
     const q = topicSearch.trim().toLowerCase();
@@ -49,12 +50,15 @@ export default function SoloSetupPage() {
     if (difficulties.length > 0 && !difficulties.some((d) => d.key === difficulty)) {
       setDifficulty(difficulties[0].key);
     }
-    if (config?.defaultQuestionCount) {
-      setTotalQuestions(config.defaultQuestionCount);
-    } else if (questionCounts.length > 0 && !questionCounts.includes(totalQuestions)) {
-      setTotalQuestions(questionCounts[0]);
+    if (!initializedCountRef.current && config) {
+      initializedCountRef.current = true;
+      if (config.defaultQuestionCount) {
+        setTotalQuestions(config.defaultQuestionCount);
+      } else if (questionCounts.length > 0) {
+        setTotalQuestions(questionCounts[0]);
+      }
     }
-  }, [topics, difficulties, questionCounts, config, topic, difficulty, totalQuestions]);
+  }, [topics, difficulties, questionCounts, config, topic, difficulty]);
 
   if (isLoading) {
     return (
@@ -142,7 +146,10 @@ export default function SoloSetupPage() {
                 max={100}
                 label={t('dashboard.questions')}
                 value={totalQuestions}
-                onChange={(e) => setTotalQuestions(Math.max(1, Math.min(100, Number(e.target.value) || 1)))}
+                onChange={(e) => setTotalQuestions(e.target.value)}
+                onBlur={() =>
+                  setTotalQuestions((prev) => Math.max(1, Math.min(100, Number(prev) || 5)))
+                }
                 required
               />
             </div>

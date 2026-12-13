@@ -334,4 +334,56 @@ export class AiClient {
 
     return fallback.slice(0, 5);
   }
+
+  async generateQuestionVariation({
+    text,
+    options = [],
+    difficulty = 'medium',
+    topic = '',
+    timeLimitSec = 30,
+    variationDifficulty = 'same',
+    userId = null,
+  }) {
+    const settings = await this.settingsService.getSettings();
+    const dailyQuota = settings?.ai?.dailyQuotaCalls ?? 50;
+    await this.checkAndIncrementQuota(userId, dailyQuota);
+
+    const providers = this.getProviders(settings);
+    if (providers.length === 0) {
+      throw new ValidationError('AI variation is unavailable because no AI provider is configured.');
+    }
+
+    const targetDiff =
+      variationDifficulty === 'easier'
+        ? 'slightly easier'
+        : variationDifficulty === 'harder'
+          ? 'slightly harder'
+          : `the same difficulty (${difficulty})`;
+
+    const timeoutMs = settings?.ai?.timeoutMs ?? 15000;
+    const prompt = [
+      'Create 1 fresh variation of the following multiple-choice question so the user practices the exact same concept without memorizing the old answer.',
+      `Topic: ${topic}. Target difficulty: ${targetDiff}.`,
+      'Change the numbers, scenario, or wording slightly while keeping it unambiguous and accurate.',
+      `Original question: ${text}`,
+      `Original options: ${JSON.stringify(options)}`,
+      `Return strictly valid JSON: { "questions": [ { "text": string, "options": [4 distinct strings], "correctOption": 0|1|2|3, "difficulty": string, "timeLimitSec": number (15-120, default around ${timeLimitSec}), "solution": string, "trick": string } ] }.`,
+    ].join('\n');
+
+    let lastError = null;
+    for (const provider of providers) {
+      try {
+        const list = await this.callProvider(provider, prompt, timeoutMs, difficulty);
+        if (list.length > 0) return list[0];
+      } catch (err) {
+        lastError = err;
+        logger.warn(
+          { provider: provider.name, err: err.message },
+          'AI question variation failed, trying fallback if available'
+        );
+      }
+    }
+
+    throw lastError || new ValidationError('Unable to generate a question variation right now.');
+  }
 }

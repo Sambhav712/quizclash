@@ -1,6 +1,6 @@
 import { useAuthStore } from '../store/authStore.js';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL;
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '');
 
 let refreshPromise = null;
 
@@ -35,11 +35,16 @@ export async function apiRequest(path, options = {}, retryOnAuth = true) {
     ...(options.headers || {}),
   };
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-    credentials: 'include',
-  });
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+      credentials: 'include',
+    });
+  } catch {
+    throw new Error('Unable to reach the server. Please check your connection or try again.');
+  }
 
   if (res.status === 401 && retryOnAuth && !path.startsWith('/auth/')) {
     try {

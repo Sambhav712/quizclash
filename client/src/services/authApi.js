@@ -47,6 +47,12 @@ export const authApi = {
       body: JSON.stringify({ email }),
     }),
 
+  suggestUsernames: (email) =>
+    apiRequest('/auth/suggest-usernames', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
+
   me: () => apiRequest('/me'),
 };
 

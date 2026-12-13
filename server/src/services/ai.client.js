@@ -258,4 +258,80 @@ export class AiClient {
       suggestions: [],
     };
   }
+
+  async suggestUsernames({ email }) {
+    const localPart = String(email || '')
+      .split('@')[0]
+      .replace(/[^a-zA-Z0-9]/g, '')
+      .toLowerCase()
+      .slice(0, 12);
+    const base = localPart.length >= 2 ? localPart : 'player';
+
+    const sanitizeList = (arr) =>
+      [...new Set(
+        (Array.isArray(arr) ? arr : [])
+          .map((u) => String(u).trim().replace(/[^a-zA-Z0-9_]/g, ''))
+          .filter((u) => u.length >= 3 && u.length <= 24)
+      )];
+
+    const fallback = sanitizeList([
+      `${base}_vibes`,
+      `its_${base}`,
+      `${base}_mode`,
+      `${base}_gg`,
+      `${base}_main`,
+      `${base}_plays`,
+    ]);
+
+    try {
+      const settings = await this.settingsService.getSettings();
+      const providers = this.getProviders(settings);
+      if (providers.length === 0) return fallback.slice(0, 5);
+
+      const timeoutMs = Math.min(settings?.ai?.timeoutMs ?? 8000, 8000);
+      const prompt = [
+        `Generate 6 cool, creative, modern Gen-Z style quiz/gaming usernames inspired by the email handle "${base}".`,
+        'Rules: each username must be 3-20 characters, only letters, numbers, and underscores (no spaces, no dots, no hyphens, no offensive words).',
+        'Keep them snappy and fun (avoid generic numbers like 1234).',
+        'Return strictly valid JSON: { "usernames": ["name1", "name2", ...] }.',
+      ].join('\n');
+
+      for (const provider of providers) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          const response = await fetch(provider.url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${provider.apiKey}`,
+              ...(provider.extraHeaders || {}),
+            },
+            body: JSON.stringify({
+              model: provider.model,
+              response_format: { type: 'json_object' },
+              temperature: 0.9,
+              messages: [{ role: 'user', content: prompt }],
+            }),
+            signal: controller.signal,
+          });
+          if (!response.ok) continue;
+          const data = await response.json();
+          let rawContent = data?.choices?.[0]?.message?.content || '';
+          rawContent = rawContent.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+          const parsed = JSON.parse(rawContent);
+          const list = sanitizeList(parsed.usernames || parsed.suggestions || []);
+          if (list.length >= 3) return list.slice(0, 5);
+        } catch (err) {
+          logger.warn({ provider: provider.name, err: err.message }, 'AI username suggest failed');
+        } finally {
+          clearTimeout(timeout);
+        }
+      }
+    } catch {
+      // Fallback below
+    }
+
+    return fallback.slice(0, 5);
+  }
 }

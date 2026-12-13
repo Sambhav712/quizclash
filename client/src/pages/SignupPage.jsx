@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { RefreshCw } from 'lucide-react';
 import { authApi } from '../services/authApi.js';
 import { useAuthStore } from '../store/authStore.js';
 import { ROUTES } from '../constants/routes.constants.js';
@@ -11,16 +12,46 @@ import { Button } from '../components/ui/Button.jsx';
 import './LoginPage.css';
 import './SignupPage.css';
 
+function looksLikeEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || '').trim());
+}
+
 export default function SignupPage() {
   const navigate = useNavigate();
   const setSession = useAuthStore((s) => s.setSession);
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [suggestions, setSuggestions] = useState([]);
+  const [suggestLoading, setSuggestLoading] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const strength = useMemo(() => evaluatePasswordStrength(password), [password]);
+
+  const fetchSuggestions = useCallback(async (targetEmail) => {
+    if (!looksLikeEmail(targetEmail)) return;
+    setSuggestLoading(true);
+    try {
+      const data = await authApi.suggestUsernames(targetEmail.trim());
+      setSuggestions(Array.isArray(data?.usernames) ? data.usernames : []);
+    } catch {
+      setSuggestions([]);
+    } finally {
+      setSuggestLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!looksLikeEmail(email)) {
+      setSuggestions([]);
+      return undefined;
+    }
+    const id = setTimeout(() => {
+      fetchSuggestions(email);
+    }, 600);
+    return () => clearTimeout(id);
+  }, [email, fetchSuggestions]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -67,17 +98,53 @@ export default function SignupPage() {
           autoComplete="email"
         />
 
-        <Input
-          id="signup-username"
-          type="text"
-          label={t('auth.username')}
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          minLength={3}
-          maxLength={24}
-          required
-          autoComplete="username"
-        />
+        <div className="stack-sm">
+          <Input
+            id="signup-username"
+            type="text"
+            label={t('auth.username')}
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            minLength={3}
+            maxLength={24}
+            required
+            autoComplete="username"
+          />
+
+          {looksLikeEmail(email) ? (
+            <div className="signup-page__suggestions" aria-live="polite">
+              <div className="signup-page__suggestions-head">
+                <span className="signup-page__suggestions-label">
+                  {suggestLoading ? t('auth.loadingSuggestions') : t('auth.suggestUsernames')}
+                </span>
+                <button
+                  type="button"
+                  className="signup-page__refresh"
+                  onClick={() => fetchSuggestions(email)}
+                  disabled={suggestLoading}
+                  aria-label={t('auth.refreshSuggestions')}
+                >
+                  <RefreshCw size={13} aria-hidden="true" />
+                  <span>{t('auth.refreshSuggestions')}</span>
+                </button>
+              </div>
+              {suggestions.length > 0 ? (
+                <div className="signup-page__chips">
+                  {suggestions.map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      className={`signup-page__chip ${username === item ? 'signup-page__chip--active' : ''}`.trim()}
+                      onClick={() => setUsername(item)}
+                    >
+                      {item}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
 
         <div className="stack-sm">
           <PasswordInput

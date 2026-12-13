@@ -10,10 +10,21 @@ import { generateRandomToken, sha256 } from '../utils/hash.js';
 import { API_ROUTES } from '../constants/routes.constants.js';
 
 export class AuthService {
-  constructor(userRepo, settingsService, emailService = null) {
+  constructor(userRepo, settingsService, emailService = null, aiClient = null) {
     this.userRepo = userRepo;
     this.settingsService = settingsService;
     this.emailService = emailService;
+    this.aiClient = aiClient;
+  }
+
+  async suggestUsernames(email) {
+    const candidates = this.aiClient ? await this.aiClient.suggestUsernames({ email }) : [];
+    const available = [];
+    for (const name of candidates) {
+      const existing = await this.userRepo.findByUsername(name);
+      if (!existing) available.push(name);
+    }
+    return available.slice(0, 5);
   }
 
   async signup({ email, username, password }, userAgent = '') {

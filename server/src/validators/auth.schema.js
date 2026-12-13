@@ -50,3 +50,9 @@ export const verifyEmailSchema = z.object({
     token: z.string().trim().min(10, 'Invalid verification token').max(256),
   }),
 });
+
+export const suggestUsernamesSchema = z.object({
+  body: z.object({
+    email: z.string().trim().email('Valid email required').max(120),
+  }),
+});

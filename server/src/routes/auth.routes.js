@@ -6,6 +6,7 @@ import {
   loginSchema,
   resetPasswordSchema,
   signupSchema,
+  suggestUsernamesSchema,
   verifyEmailSchema,
 } from '../validators/auth.schema.js';
 import { API_ROUTES } from '../constants/routes.constants.js';
@@ -41,6 +42,12 @@ export function createAuthRoutes(authController) {
     authLimiter,
     validate(forgotPasswordSchema),
     authController.resendVerification
+  );
+  router.post(
+    API_ROUTES.AUTH_SUGGEST_USERNAMES,
+    authLimiter,
+    validate(suggestUsernamesSchema),
+    authController.suggestUsernames
   );
 
   return router;

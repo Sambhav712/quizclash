@@ -30,9 +30,14 @@ export function createApp(customContainer = null) {
     })
   );
 
+  const allowedOrigins = String(env.CLIENT_ORIGIN || '')
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
   app.use(
     cors({
-      origin: env.CLIENT_ORIGIN,
+      origin: allowedOrigins.length <= 1 ? allowedOrigins[0] || true : allowedOrigins,
       credentials: true,
     })
   );

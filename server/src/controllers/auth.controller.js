@@ -71,5 +71,10 @@ export function createAuthController(authService) {
       await authService.resendVerification(req.body.email);
       res.json({ data: { ok: true } });
     }),
+
+    suggestUsernames: asyncHandler(async (req, res) => {
+      const usernames = await authService.suggestUsernames(req.body.email);
+      res.json({ data: { usernames } });
+    }),
   };
 }

@@ -38,7 +38,7 @@ export function createContainer() {
   const adminService = new AdminService(settingsService, auditService, aiClient);
 
   const emailService = new EmailService();
-  const authService = new AuthService(userRepo, settingsService, emailService);
+  const authService = new AuthService(userRepo, settingsService, emailService, aiClient);
   const roomService = new RoomService(roomRepo, roomPlayerRepo, settingsService);
   const scoringService = new ScoringService();
   const questionService = new QuestionService(questionRepo, aiClient, settingsService);

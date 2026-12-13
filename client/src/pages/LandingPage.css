@@ -8,16 +8,7 @@
 }
 
 .landing__bg-glow {
-  position: absolute;
-  top: -120px;
-  left: 50%;
-  width: min(920px, 120vw);
-  height: 440px;
-  transform: translateX(-50%);
-  background: radial-gradient(circle, var(--color-bg-accent-1) 0%, transparent 68%);
-  pointer-events: none;
-  z-index: -1;
-  animation: qc-gradient-drift 12s ease-in-out infinite;
+  display: none;
 }
 
 .landing__hero {

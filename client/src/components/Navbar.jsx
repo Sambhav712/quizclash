@@ -47,16 +47,16 @@ export function Navbar({ isDark, onToggleTheme }) {
           </nav>
         ) : (
           <nav className="navbar__nav" aria-label={t('app.brand')}>
-            <a href="#how-it-works" className="navbar__link navbar__link--landing">
+            <a href="/#how-it-works" className="navbar__link navbar__link--landing">
               {t('nav.howItWorks')}
             </a>
-            <a href="#features" className="navbar__link navbar__link--landing">
+            <a href="/#features" className="navbar__link navbar__link--landing">
               {t('nav.features')}
             </a>
-            <a href="#modes" className="navbar__link navbar__link--landing">
+            <a href="/#modes" className="navbar__link navbar__link--landing">
               {t('nav.modes')}
             </a>
-            <a href="#faq" className="navbar__link navbar__link--landing">
+            <a href="/#faq" className="navbar__link navbar__link--landing">
               {t('nav.faq')}
             </a>
             <ThemeToggle isDark={isDark} onToggle={onToggleTheme} />

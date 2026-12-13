@@ -211,7 +211,7 @@ export class GameEngine {
     await this.broadcastScoreboard(roomId);
 
     if (this.scheduler) {
-      const advanceDelayMs = settings?.game?.roundAdvanceDelayMs ?? 5000;
+      const advanceDelayMs = settings?.game?.roundAdvanceDelayMs ?? 7000;
       await this.scheduler.scheduleAdvanceRound(
         String(roomId),
         room.currentIndex,
@@ -227,22 +227,37 @@ export class GameEngine {
     if (!closed) return false;
 
     const question = await this.questionRepo.findByRoomAndOrder(roomId, questionIndex);
-    if (question && this.io) {
-      const answer = await this.questionRepo.findAnswerByQuestionId(question._id);
-      if (answer) {
-        this.io.to(String(roomId)).emit(SOCKET_EVENTS.GAME_REVEAL, {
-          questionIndex,
-          correctOption: answer.correctOption,
-          solution: answer.solution,
-          trick: answer.trick,
-          timedOut: true,
-        });
+    if (question) {
+      const players = await this.roomPlayerRepo.listByRoom(roomId);
+      const answeredIds = new Set(
+        (await this.submissionRepo.listByQuestion?.(roomId, question._id))?.map((s) =>
+          String(s.userId)
+        ) || []
+      );
+      for (const p of players) {
+        const uid = String(p.userId?._id || p.userId);
+        if (p.status === PLAYER_STATUSES.ACTIVE && !answeredIds.has(uid)) {
+          await this.wrongQuestionRepo.upsertWrong(uid, question._id, -1).catch(() => {});
+        }
+      }
+
+      if (this.io) {
+        const answer = await this.questionRepo.findAnswerByQuestionId(question._id);
+        if (answer) {
+          this.io.to(String(roomId)).emit(SOCKET_EVENTS.GAME_REVEAL, {
+            questionIndex,
+            correctOption: answer.correctOption,
+            solution: answer.solution,
+            trick: answer.trick,
+            timedOut: true,
+          });
+        }
       }
     }
 
     if (this.scheduler) {
       const settings = await this.settingsService.getSettings();
-      const advanceDelayMs = settings?.game?.roundAdvanceDelayMs ?? 5000;
+      const advanceDelayMs = settings?.game?.roundAdvanceDelayMs ?? 7000;
       await this.scheduler.scheduleAdvanceRound(String(roomId), questionIndex, advanceDelayMs);
     }
     return true;

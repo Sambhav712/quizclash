@@ -5,6 +5,10 @@ import { useAuthStore } from '../store/authStore.js';
 import { ROUTES } from '../constants/routes.constants.js';
 import { evaluatePasswordStrength } from '../utils/validators.js';
 import { t } from '../i18n/index.js';
+import { AuthLayout } from '../layouts/AuthLayout.jsx';
+import { Input, PasswordInput } from '../components/ui/Input.jsx';
+import { Button } from '../components/ui/Button.jsx';
+import './LoginPage.css';
 import './SignupPage.css';
 
 export default function SignupPage() {
@@ -46,99 +50,87 @@ export default function SignupPage() {
   ];
 
   return (
-    <main className="container auth-page">
-      <section className="card auth-page__card">
+    <AuthLayout>
+      <div className="auth-page__head">
         <h1 className="auth-page__title">{t('auth.signupTitle')}</h1>
         <p className="text-muted">{t('auth.signupSubtitle')}</p>
+      </div>
 
-        <form className="stack-md auth-page__form" onSubmit={handleSubmit}>
-          <div className="field">
-            <label htmlFor="signup-email" className="field__label">
-              {t('auth.email')}
-            </label>
-            <input
-              id="signup-email"
-              type="email"
-              className="field__input"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              autoComplete="email"
-            />
-          </div>
+      <form className="stack-md" onSubmit={handleSubmit}>
+        <Input
+          id="signup-email"
+          type="email"
+          label={t('auth.email')}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+          autoComplete="email"
+        />
 
-          <div className="field">
-            <label htmlFor="signup-username" className="field__label">
-              {t('auth.username')}
-            </label>
-            <input
-              id="signup-username"
-              type="text"
-              className="field__input"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              minLength={3}
-              maxLength={24}
-              required
-              autoComplete="username"
-            />
-          </div>
+        <Input
+          id="signup-username"
+          type="text"
+          label={t('auth.username')}
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          minLength={3}
+          maxLength={24}
+          required
+          autoComplete="username"
+        />
 
-          <div className="field">
-            <label htmlFor="signup-password" className="field__label">
-              {t('auth.password')}
-            </label>
-            <input
-              id="signup-password"
-              type="password"
-              className="field__input"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              minLength={8}
-              required
-              autoComplete="new-password"
-            />
+        <div className="stack-sm">
+          <PasswordInput
+            id="signup-password"
+            label={t('auth.password')}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            minLength={8}
+            required
+            autoComplete="new-password"
+          />
 
-            {password ? (
-              <div className="signup-page__strength" aria-live="polite">
-                <div className="signup-page__strength-bar">
-                  <div
-                    className={`signup-page__strength-fill signup-page__strength-fill--${strength.level}`}
-                    style={{ '--strength-width': `${strength.percent}%` }}
-                  />
-                </div>
-                <span className={`signup-page__strength-label signup-page__strength-label--${strength.level}`}>
-                  {t(`auth.passwordStrength.${strength.level}`)}
-                </span>
-                <ul className="signup-page__rules">
-                  {ruleItems.map((rule) => (
-                    <li
-                      key={rule.key}
-                      className={`signup-page__rule ${rule.passed ? 'signup-page__rule--passed' : ''}`.trim()}
-                    >
-                      {t(`auth.passwordStrength.${rule.key}`)}
-                    </li>
-                  ))}
-                </ul>
+          {password ? (
+            <div className="signup-page__strength" aria-live="polite">
+              <div className="signup-page__strength-bar">
+                <div
+                  className={`signup-page__strength-fill signup-page__strength-fill--${strength.level}`}
+                  style={{ '--strength-width': `${strength.percent}%` }}
+                />
               </div>
-            ) : null}
-          </div>
-
-          {error ? (
-            <p className="error-text" role="alert">
-              {error}
-            </p>
+              <span
+                className={`signup-page__strength-label signup-page__strength-label--${strength.level}`}
+              >
+                {t(`auth.passwordStrength.${strength.level}`)}
+              </span>
+              <ul className="signup-page__rules">
+                {ruleItems.map((rule) => (
+                  <li
+                    key={rule.key}
+                    className={`signup-page__rule ${rule.passed ? 'signup-page__rule--passed' : ''}`.trim()}
+                  >
+                    {t(`auth.passwordStrength.${rule.key}`)}
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : null}
+        </div>
 
-          <button type="submit" className="btn btn--primary" disabled={loading}>
-            {loading ? t('auth.signingUp') : t('auth.signUp')}
-          </button>
-        </form>
+        {error ? (
+          <p className="error-text" role="alert">
+            {error}
+          </p>
+        ) : null}
 
-        <p className="auth-page__footer text-muted">
-          {t('auth.haveAccount')} <Link to={ROUTES.LOGIN}>{t('auth.signIn')}</Link>
-        </p>
-      </section>
-    </main>
+        <Button type="submit" fullWidth loading={loading}>
+          {loading ? t('auth.signingUp') : t('auth.signUp')}
+        </Button>
+      </form>
+
+      <p className="auth-page__footer text-muted">
+        {t('auth.haveAccount')} <Link to={ROUTES.LOGIN}>{t('auth.signIn')}</Link>
+      </p>
+    </AuthLayout>
   );
 }

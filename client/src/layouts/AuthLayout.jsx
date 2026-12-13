@@ -1,4 +1,4 @@
-import { ShieldCheck, Sparkles, Video, Zap } from 'lucide-react';
+import { Lightbulb, ShieldCheck, Video, Zap } from 'lucide-react';
 import { t } from '../i18n/index.js';
 import './AuthLayout.css';
 
@@ -14,7 +14,7 @@ export function AuthLayout({ children }) {
         <p className="auth-layout__subtitle">{t('auth.visualSubtitle')}</p>
         <div className="auth-layout__highlights">
           <div className="auth-layout__highlight">
-            <Sparkles size={18} aria-hidden="true" />
+            <Lightbulb size={18} aria-hidden="true" />
             <span>{t('landing.features.solutionsTitle')}</span>
           </div>
           <div className="auth-layout__highlight">

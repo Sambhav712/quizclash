@@ -214,7 +214,7 @@ export default function GamePage() {
             onSelect={handleSelectOption}
           />
 
-          <SolutionPanel reveal={reveal} />
+          <SolutionPanel reveal={reveal} question={currentQuestion} />
         </div>
 
         <aside className="game-page__sidebar card" aria-label={t('game.scoreboardTab')}>

@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, Clock, Sparkles, TrendingUp } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Clock, Target, TrendingUp } from 'lucide-react';
 import { roomApi } from '../services/roomApi.js';
 import { buildResultPath, ROUTES } from '../constants/routes.constants.js';
 import { formatMs } from '../utils/formatTime.js';
@@ -132,7 +132,7 @@ export default function ReportPage() {
             </ul>
           ) : (
             <EmptyState
-              icon={<Sparkles size={22} aria-hidden="true" />}
+              icon={<Target size={22} aria-hidden="true" />}
               title={t('report.planTitle')}
               description={t('report.emptySummary')}
             />

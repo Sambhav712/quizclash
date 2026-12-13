@@ -1,16 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 
-const THEME_STORAGE_KEY = 'quizclash-theme';
+const THEME_STORAGE_KEY = 'quizclash-theme-v2';
 const THEMES = Object.freeze({ DARK: 'dark', LIGHT: 'light' });
 
 function getInitialTheme() {
-  if (typeof window === 'undefined') return THEMES.DARK;
+  if (typeof window === 'undefined') return THEMES.LIGHT;
   const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
   if (saved === THEMES.DARK || saved === THEMES.LIGHT) return saved;
-  if (window.matchMedia?.('(prefers-color-scheme: light)').matches) {
-    return THEMES.LIGHT;
-  }
-  return THEMES.DARK;
+  return THEMES.LIGHT;
 }
 
 export function useTheme() {

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authenticate } from '../middleware/authenticate.middleware.js';
 import { validate } from '../middleware/validate.middleware.js';
 import { rateLimit } from '../middleware/rateLimit.middleware.js';
+import { uploadSinglePdf, verifyPdfMagicBytes } from '../middleware/upload.middleware.js';
 import { createSoloSchema } from '../validators/room.schema.js';
 import { API_ROUTES } from '../constants/routes.constants.js';
 
@@ -15,6 +16,14 @@ export function createSoloRoutes(soloController) {
     soloLimiter,
     validate(createSoloSchema),
     soloController.createAndStartSolo
+  );
+  router.post(
+    API_ROUTES.SOLO_UPLOAD_PDF,
+    authenticate,
+    soloLimiter,
+    uploadSinglePdf,
+    verifyPdfMagicBytes,
+    soloController.createSoloFromPdf
   );
   return router;
 }

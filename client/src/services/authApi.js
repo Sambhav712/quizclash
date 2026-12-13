@@ -75,5 +75,18 @@ export const authApi = {
       method: 'PATCH',
       body: JSON.stringify(payload),
     }),
+
+  changePassword: (payload) =>
+    apiRequest('/me/password', {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteMe: () =>
+    apiRequest('/me', {
+      method: 'DELETE',
+    }),
+
+  getHistory: () => apiRequest('/me/history'),
 };
 

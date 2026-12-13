@@ -6,5 +6,10 @@ export const soloApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-};
 
+  startFromPdf: (formData) =>
+    apiRequest('/solo/upload-pdf', {
+      method: 'POST',
+      body: formData,
+    }),
+};

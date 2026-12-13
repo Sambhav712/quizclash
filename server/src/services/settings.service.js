@@ -2,6 +2,24 @@ import { AppSettings } from '../models/appSettings.model.js';
 import { Topic } from '../models/topic.model.js';
 import { CACHE_KEYS } from '../constants/game.constants.js';
 import { getRedis } from '../config/redis.js';
+import { env } from '../config/env.js';
+
+function getIceServersFromEnv() {
+  const defaults = [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+  ];
+  if (!env.WEBRTC_ICE_SERVERS_JSON) return defaults;
+  try {
+    const parsed = JSON.parse(env.WEBRTC_ICE_SERVERS_JSON);
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return [...defaults, ...parsed];
+    }
+  } catch {
+    // Ignore malformed JSON
+  }
+  return defaults;
+}
 
 export class SettingsService {
   constructor() {
@@ -91,6 +109,7 @@ export class SettingsService {
       featureFlags: settings.featureFlags || {},
       announcementText: settings.announcementText || '',
       playerColors: settings.playerColors || [],
+      iceServers: getIceServersFromEnv(),
     };
   }
 }

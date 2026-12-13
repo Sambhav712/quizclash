@@ -7,12 +7,12 @@ import { useVisibilityGuard } from '../hooks/useVisibilityGuard.js';
 import { useE2eeChat } from '../hooks/useE2eeChat.js';
 import { useVideoCall } from '../hooks/useVideoCall.js';
 import { useAuth } from '../hooks/useAuth.js';
+import { usePublicConfig } from '../hooks/usePublicConfig.js';
 import { useRoomStore } from '../store/roomStore.js';
 import { buildResultPath } from '../constants/routes.constants.js';
 import { SOCKET_EVENTS } from '../constants/socket.constants.js';
 import { ROOM_STATUSES } from '../constants/game.constants.js';
 import { QuestionCard } from '../components/QuestionCard.jsx';
-import { TimerBar } from '../components/TimerBar.jsx';
 import { CircularTimer } from '../components/ui/Progress.jsx';
 import { Badge } from '../components/ui/Badge.jsx';
 import { Tabs } from '../components/ui/Tabs.jsx';
@@ -54,6 +54,7 @@ export default function GamePage() {
   const [chatBubble, setChatBubble] = useState(null);
   const seenMsgCountRef = useRef(0);
   const { user } = useAuth();
+  const { data: publicConfig } = usePublicConfig();
 
   const { e2eeReady, encryptPayload, decryptMessage } = useE2eeChat({
     socket,
@@ -68,6 +69,7 @@ export default function GamePage() {
     roomId,
     myUserId: user?.id,
     players: scoreboard,
+    iceServers: publicConfig?.iceServers,
   });
 
   useEffect(() => {
@@ -111,10 +113,15 @@ export default function GamePage() {
     return () => clearTimeout(id);
   }, [chatBubble]);
 
+  const roundDurationMs = currentQuestion?.timeLimitSec
+    ? currentQuestion.timeLimitSec * 1000
+    : null;
+
   const { remainingMs, progressPct } = useServerClock(
     currentRound?.deadlineAt,
     currentRound?.serverNow ?? snapshot?.serverNow,
-    Boolean(reveal)
+    Boolean(reveal),
+    roundDurationMs
   );
 
   useVisibilityGuard({
@@ -233,8 +240,6 @@ export default function GamePage() {
               <CircularTimer remainingMs={remainingMs} progressPct={progressPct} size={64} />
             </div>
           ) : null}
-
-          {currentRound ? <TimerBar remainingMs={remainingMs} progressPct={progressPct} /> : null}
 
           <WinnerBanner winner={winnerBanner} timedOut={reveal?.timedOut} />
 

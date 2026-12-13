@@ -40,10 +40,15 @@ export function createRootRouter(container) {
     gameEngine: container.services.gameEngine,
     summaryService: container.services.summaryService,
     chatService: container.services.chatService,
+    emailService: container.services.emailService,
+    userRepo: container.repos.userRepo,
   });
   const soloController = createSoloController({
     roomService: container.services.roomService,
     gameEngine: container.services.gameEngine,
+    aiClient: container.services.aiClient,
+    questionRepo: container.repos.questionRepo,
+    roomRepo: container.repos.roomRepo,
   });
   const wrongQuestionController = createWrongQuestionController(
     container.services.wrongQuestionService

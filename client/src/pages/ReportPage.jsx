@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, CheckCircle2, Clock, Printer, Target, TrendingUp } from 'lucide-react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { ArrowLeft, CheckCircle2, Clock, Mail, Printer, Target, TrendingUp } from 'lucide-react';
 import { roomApi } from '../services/roomApi.js';
 import { buildResultPath, ROUTES } from '../constants/routes.constants.js';
 import { formatMs } from '../utils/formatTime.js';
@@ -9,6 +10,7 @@ import { PageHeader } from '../components/ui/PageHeader.jsx';
 import { StatCard, Card } from '../components/ui/Card.jsx';
 import { BarChart } from '../components/ui/DataDisplay.jsx';
 import { Badge } from '../components/ui/Badge.jsx';
+import { Button } from '../components/ui/Button.jsx';
 import { EmptyState, ErrorState, Skeleton } from '../components/ui/Feedback.jsx';
 import './ReportPage.css';
 
@@ -20,11 +22,18 @@ function getStatusVariant(status) {
 
 export default function ReportPage() {
   const { id: roomId } = useParams();
+  const [emailStatus, setEmailStatus] = useState('');
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['room-report', roomId],
     queryFn: () => roomApi.getReport(roomId),
     enabled: Boolean(roomId),
+  });
+
+  const emailMutation = useMutation({
+    mutationFn: () => roomApi.emailReport(roomId),
+    onSuccess: () => setEmailStatus(t('report.emailSent')),
+    onError: (err) => setEmailStatus(err.message),
   });
 
   if (isLoading) {
@@ -64,8 +73,19 @@ export default function ReportPage() {
         subtitle={summary.headline || t('report.subtitle')}
         actions={
           <>
+            <Button
+              variant="secondary"
+              loading={emailMutation.isPending}
+              onClick={() => {
+                setEmailStatus('');
+                emailMutation.mutate();
+              }}
+              iconLeft={<Mail size={16} />}
+            >
+              {t('report.emailReport')}
+            </Button>
             <Button variant="secondary" onClick={() => window.print()} iconLeft={<Printer size={16} />}>
-              Print
+              {t('report.printReport')}
             </Button>
             <Link to={buildResultPath(roomId)} className="btn btn--secondary">
               <ArrowLeft size={16} aria-hidden="true" />
@@ -77,6 +97,12 @@ export default function ReportPage() {
           </>
         }
       />
+
+      {emailStatus ? (
+        <p className={emailMutation.isError ? 'error-text' : 'report-page__notice'} role="status">
+          {emailStatus}
+        </p>
+      ) : null}
 
       <section className="report-page__stats">
         <StatCard

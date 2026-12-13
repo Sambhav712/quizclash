@@ -15,6 +15,8 @@ export const API_ROUTES = Object.freeze({
   AUTH_SUGGEST_USERNAMES: '/suggest-usernames',
 
   USER_ME: '/me',
+  USER_PASSWORD: '/me/password',
+  USER_HISTORY: '/me/history',
 
   SOCIAL_BASE: '/social',
   SOCIAL_SEARCH: '/search',
@@ -37,9 +39,11 @@ export const API_ROUTES = Object.freeze({
   ROOMS_START: '/:id/start',
   ROOMS_KICK: '/:id/kick/:userId',
   ROOMS_REPORT: '/:id/report',
+  ROOMS_REPORT_EMAIL: '/:id/report/email',
 
   SOLO_BASE: '/solo',
   SOLO_START: '/',
+  SOLO_UPLOAD_PDF: '/upload-pdf',
 
   WRONG_QUESTIONS_BASE: '/wrong-questions',
   WRONG_QUESTIONS_LIST: '/',

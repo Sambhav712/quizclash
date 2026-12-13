@@ -337,6 +337,9 @@
     "title": "AI Performance Report",
     "subtitle": "Detailed breakdown of accuracy, speed, and focus areas.",
     "backToResults": "Back to Results",
+    "emailReport": "Email Report",
+    "printReport": "Print",
+    "emailSent": "Report sent to your email address.",
     "topicAccuracyTitle": "Topic Accuracy",
     "mistakeTypesTitle": "Mistake Breakdown",
     "timeAnalysisTitle": "Time Analysis",
@@ -394,7 +397,12 @@
     "bioLabel": "Bio",
     "bioPlaceholder": "Tell your friends what you are practicing...",
     "colorLabel": "Avatar Color",
-    "savedNotice": "Profile updated."
+    "savedNotice": "Profile updated.",
+    "passwordSectionTitle": "Change Password",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "changePasswordBtn": "Update Password",
+    "passwordChanged": "Password updated."
   },
   "friends": {
     "title": "Friends & Social",

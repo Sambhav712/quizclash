@@ -32,5 +32,10 @@ export const roomApi = {
     }),
 
   getReport: (roomId) => apiRequest(`/rooms/${roomId}/report`),
+
+  emailReport: (roomId) =>
+    apiRequest(`/rooms/${roomId}/report/email`, {
+      method: 'POST',
+    }),
 };
 

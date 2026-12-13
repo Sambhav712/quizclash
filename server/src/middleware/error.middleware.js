@@ -34,6 +34,20 @@ export function errorMiddleware(err, req, res, _next) {
     });
   }
 
+  // Multer upload errors (e.g., file too large)
+  if (err?.name === 'MulterError') {
+    const message =
+      err.code === 'LIMIT_FILE_SIZE'
+        ? 'Uploaded file exceeds the maximum allowed size'
+        : err.message || 'Invalid file upload';
+    return res.status(400).json({
+      error: {
+        code: ERROR_CODES.VALIDATION,
+        message,
+      },
+    });
+  }
+
   logger.error(
     { err: err.message, stack: env.NODE_ENV === 'development' ? err.stack : undefined, path: req.path },
     'Unhandled error'

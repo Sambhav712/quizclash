@@ -35,6 +35,7 @@ export default function SoloSetupPage() {
   const [topic, setTopic] = useState('');
   const [difficulty, setDifficulty] = useState('medium');
   const [totalQuestions, setTotalQuestions] = useState(5);
+  const [pdfFile, setPdfFile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const initializedCountRef = useRef(false);
@@ -71,14 +72,24 @@ export default function SoloSetupPage() {
   const handleStart = async (e) => {
     e.preventDefault();
     setError('');
-    if (!topic.trim()) return;
+    if (!topic.trim() && !pdfFile) return;
     setLoading(true);
     try {
-      const data = await soloApi.start({
-        topic: topic.trim(),
-        difficulty: difficulty.trim(),
-        totalQuestions: Number(totalQuestions),
-      });
+      let data;
+      if (pdfFile) {
+        const formData = new FormData();
+        formData.append('file', pdfFile);
+        formData.append('topic', topic.trim() || pdfFile.name.replace(/\.pdf$/i, ''));
+        formData.append('difficulty', difficulty.trim());
+        formData.append('totalQuestions', String(Number(totalQuestions) || 5));
+        data = await soloApi.startFromPdf(formData);
+      } else {
+        data = await soloApi.start({
+          topic: topic.trim(),
+          difficulty: difficulty.trim(),
+          totalQuestions: Number(totalQuestions),
+        });
+      }
       navigate(buildGamePath(data.roomId));
     } catch (err) {
       setError(err.message);
@@ -126,7 +137,7 @@ export default function SoloSetupPage() {
                 placeholder={t('dashboard.topicPlaceholder')}
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
-                required
+                required={!pdfFile}
               />
             )}
 
@@ -152,6 +163,22 @@ export default function SoloSetupPage() {
                 }
                 required
               />
+            </div>
+
+            <div className="field">
+              <label htmlFor="solo-pdf" className="field__label">
+                {t('solo.docLabel')}
+              </label>
+              <input
+                id="solo-pdf"
+                type="file"
+                accept="application/pdf"
+                className="field__input"
+                onChange={(e) => setPdfFile(e.target.files?.[0] || null)}
+              />
+              <span className="field__hint">
+                {pdfFile ? t('solo.docSelected', { name: pdfFile.name }) : t('solo.docHint')}
+              </span>
             </div>
 
             {error ? (

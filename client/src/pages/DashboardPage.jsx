@@ -3,12 +3,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpen, Check, CheckCircle2, Flame, Play, PlusCircle, Trophy, Users, X } from 'lucide-react';
 import { roomApi } from '../services/roomApi.js';
+import { authApi } from '../services/authApi.js';
 import { wrongQuestionApi } from '../services/wrongQuestionApi.js';
 import { socialApi } from '../services/socialApi.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { usePublicConfig } from '../hooks/usePublicConfig.js';
 import { useStaggerIn } from '../hooks/useGsapReveal.js';
-import { buildGamePath, buildLobbyPath, ROUTES } from '../constants/routes.constants.js';
+import { buildGamePath, buildLobbyPath, buildReportPath, ROUTES } from '../constants/routes.constants.js';
 import { ROOM_STATUSES } from '../constants/game.constants.js';
 import { isValidRoomCode } from '../utils/validators.js';
 import { t } from '../i18n/index.js';
@@ -16,7 +17,7 @@ import { Avatar } from '../components/ui/Avatar.jsx';
 import { Badge } from '../components/ui/Badge.jsx';
 import { Button } from '../components/ui/Button.jsx';
 import { Card, StatCard } from '../components/ui/Card.jsx';
-import { ChartCard } from '../components/ui/ChartCard.jsx';
+import { AreaLineChart, ChartCard } from '../components/ui/ChartCard.jsx';
 import { SegmentedControl } from '../components/ui/SegmentedControl.jsx';
 import { Input, Select } from '../components/ui/Input.jsx';
 import { EmptyState, Skeleton } from '../components/ui/Feedback.jsx';
@@ -44,6 +45,11 @@ export default function DashboardPage() {
   const { data: roomInvites = [] } = useQuery({
     queryKey: ['social-room-invites'],
     queryFn: socialApi.getRoomInvites,
+  });
+
+  const { data: historyData } = useQuery({
+    queryKey: ['me-history'],
+    queryFn: authApi.getHistory,
   });
 
   const acceptInviteMutation = useMutation({
@@ -147,6 +153,19 @@ export default function DashboardPage() {
   const wrong = user?.stats?.wrong ?? 0;
   const accuracy = correct + wrong > 0 ? Math.round((correct / (correct + wrong)) * 100) : 0;
   const myRankEntry = (friendLeaderboard?.entries || []).find((entry) => entry.isMe);
+  const allGames = historyData?.games || [];
+  const filteredGames =
+    chartRange === 'all'
+      ? allGames
+      : allGames.filter((g) => {
+          if (!g.finishedAt) return true;
+          const ageMs = Date.now() - new Date(g.finishedAt).getTime();
+          const maxDays = chartRange === '7d' ? 7 : 30;
+          return ageMs <= maxDays * 24 * 60 * 60 * 1000;
+        });
+  const filteredTrend = [...filteredGames]
+    .reverse()
+    .map((g, idx) => ({ label: `G${idx + 1}`, value: g.accuracy }));
 
   return (
     <main className="container page-shell dashboard">
@@ -390,11 +409,34 @@ export default function DashboardPage() {
           />
         }
       >
-        <EmptyState
-          icon={<BookOpen size={22} aria-hidden="true" />}
-          title={t('dashboard.recentGamesTitle')}
-          description={t('dashboard.recentGamesEmpty')}
-        />
+        {filteredGames.length === 0 ? (
+          <EmptyState
+            icon={<BookOpen size={22} aria-hidden="true" />}
+            title={t('dashboard.recentGamesTitle')}
+            description={t('dashboard.recentGamesEmpty')}
+          />
+        ) : (
+          <div className="stack-md">
+            {filteredTrend.length > 1 ? (
+              <AreaLineChart points={filteredTrend} label={t('dashboard.recentGamesTitle')} />
+            ) : null}
+            <ul className="dashboard__mistakes-list">
+              {filteredGames.map((g) => (
+                <li key={g.roomId} className="dashboard__mistake-row">
+                  <div className="dashboard__history-info">
+                    <strong>{g.topic}</strong>
+                    <span className="text-muted">
+                      {g.mode} · {g.difficulty} · {g.accuracy}%
+                    </span>
+                  </div>
+                  <Link to={buildReportPath(g.roomId)} className="btn btn--secondary btn--sm">
+                    {t('result.viewReport')}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </ChartCard>
     </main>
   );

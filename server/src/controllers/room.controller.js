@@ -1,6 +1,14 @@
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { NotFoundError, ValidationError } from '../utils/AppError.js';
 
-export function createRoomController({ roomService, gameEngine, summaryService, chatService }) {
+export function createRoomController({
+  roomService,
+  gameEngine,
+  summaryService,
+  chatService,
+  emailService = null,
+  userRepo = null,
+}) {
   return {
     createRoom: asyncHandler(async (req, res) => {
       const { room, players } = await roomService.createRoom(req.user.id, req.body);
@@ -69,6 +77,27 @@ export function createRoomController({ roomService, gameEngine, summaryService, 
     getReport: asyncHandler(async (req, res) => {
       const report = await summaryService.getRoomResultForUser(req.params.id, req.user.id);
       res.json({ data: report });
+    }),
+
+    emailReport: asyncHandler(async (req, res) => {
+      if (!emailService || !userRepo) {
+        throw new ValidationError('Email service unavailable');
+      }
+      const user = await userRepo.findById(req.user.id);
+      if (!user) throw new NotFoundError('User not found');
+
+      const report = await summaryService.getRoomResultForUser(req.params.id, req.user.id);
+      const result = await emailService.sendMatchReportEmail({
+        to: user.email,
+        username: user.username,
+        room: report.room,
+        personal: report.personal,
+        summary: report.aiSummary,
+      });
+      if (!result?.sent) {
+        throw new ValidationError('Unable to send report email right now.');
+      }
+      res.json({ data: { sent: true } });
     }),
   };
 }

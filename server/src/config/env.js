@@ -36,6 +36,7 @@ const envSchema = z.object({
   BREVO_SMTP_LOGIN: z.string().optional().default(''),
   BREVO_SENDER_EMAIL: z.string().optional().default(''),
   BREVO_SENDER_NAME: z.string().optional().default('QuizClash'),
+  WEBRTC_ICE_SERVERS_JSON: z.string().optional().default(''),
 });
 
 const parsed = envSchema.safeParse(process.env);

@@ -11,7 +11,7 @@ import { Badge } from '../components/ui/Badge.jsx';
 import { BadgeCard } from '../components/ui/BadgeCard.jsx';
 import { ProgressBar } from '../components/ui/Progress.jsx';
 import { Tabs } from '../components/ui/Tabs.jsx';
-import { Input, Textarea } from '../components/ui/Input.jsx';
+import { Input, PasswordInput, Textarea } from '../components/ui/Input.jsx';
 import { Toggle } from '../components/ui/Controls.jsx';
 import { Button } from '../components/ui/Button.jsx';
 import { ConfirmDialog } from '../components/ui/Modal.jsx';
@@ -22,6 +22,7 @@ const COLOR_SWATCHES = ['#0284c7', '#0d9488', '#15803d', '#ea580c', '#dc2626', '
 export default function ProfilePage({ isDark, onToggleTheme }) {
   const { user, logout } = useAuth();
   const setUser = useAuthStore((s) => s.setUser);
+  const clearSession = useAuthStore((s) => s.clearSession);
   const [activeTab, setActiveTab] = useState('account');
   const [username, setUsername] = useState(user?.username || '');
   const [bio, setBio] = useState(user?.bio || '');
@@ -29,6 +30,11 @@ export default function ProfilePage({ isDark, onToggleTheme }) {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [savedNotice, setSavedNotice] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
+  const [passwordSaved, setPasswordSaved] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [showOnLeaderboard, setShowOnLeaderboard] = useState(true);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -117,6 +123,34 @@ export default function ProfilePage({ isDark, onToggleTheme }) {
     }
   };
 
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    setPasswordError('');
+    setPasswordSaved(false);
+    setPasswordBusy(true);
+    try {
+      await authApi.changePassword({ currentPassword, newPassword });
+      setCurrentPassword('');
+      setNewPassword('');
+      setPasswordSaved(true);
+    } catch (err) {
+      setPasswordError(err.message);
+    } finally {
+      setPasswordBusy(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    setDeleteOpen(false);
+    setSaveError('');
+    try {
+      await authApi.deleteMe();
+      clearSession();
+    } catch (err) {
+      setSaveError(err.message);
+    }
+  };
+
   return (
     <main className="container page-shell profile-page">
       <PageHeader title={t('profile.title')} subtitle={t('profile.subtitle')} />
@@ -173,6 +207,7 @@ export default function ProfilePage({ isDark, onToggleTheme }) {
           />
 
           {activeTab === 'account' ? (
+            <>
             <form className="stack-md" onSubmit={handleSaveProfile}>
               <Input
                 id="profile-username"
@@ -227,6 +262,43 @@ export default function ProfilePage({ isDark, onToggleTheme }) {
                 </Button>
               </div>
             </form>
+
+            <form className="stack-md profile-page__danger" onSubmit={handleChangePassword}>
+              <h4>{t('profile.passwordSectionTitle')}</h4>
+              <PasswordInput
+                id="profile-current-password"
+                label={t('profile.currentPassword')}
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                required
+                autoComplete="current-password"
+              />
+              <PasswordInput
+                id="profile-new-password"
+                label={t('profile.newPassword')}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                minLength={8}
+                required
+                autoComplete="new-password"
+              />
+              {passwordError ? (
+                <p className="error-text" role="alert">
+                  {passwordError}
+                </p>
+              ) : null}
+              {passwordSaved ? (
+                <p className="profile-page__notice" role="status">
+                  {t('profile.passwordChanged')}
+                </p>
+              ) : null}
+              <div>
+                <Button type="submit" variant="secondary" loading={passwordBusy}>
+                  {t('profile.changePasswordBtn')}
+                </Button>
+              </div>
+            </form>
+            </>
           ) : null}
 
           {activeTab === 'appearance' ? (
@@ -293,10 +365,7 @@ export default function ProfilePage({ isDark, onToggleTheme }) {
         message={t('profile.deleteConfirmBody')}
         confirmLabel={t('profile.deleteAccount')}
         onCancel={() => setDeleteOpen(false)}
-        onConfirm={() => {
-          setDeleteOpen(false);
-          logout();
-        }}
+        onConfirm={handleDeleteAccount}
       />
     </main>
   );

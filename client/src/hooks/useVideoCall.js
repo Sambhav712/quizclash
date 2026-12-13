@@ -2,12 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { SOCKET_EVENTS } from '../constants/socket.constants.js';
 import { t } from '../i18n/index.js';
 
-const ICE_CONFIG = {
-  iceServers: [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:stun1.l.google.com:19302' },
-  ],
-};
+const DEFAULT_ICE_SERVERS = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun1.l.google.com:19302' },
+];
 
 function attachLocalTracks(pc, stream) {
   if (!pc || !stream) return;
@@ -24,7 +22,15 @@ function attachLocalTracks(pc, stream) {
   }
 }
 
-export function useVideoCall({ socket, roomId, myUserId, players = [] }) {
+export function useVideoCall({ socket, roomId, myUserId, players = [], iceServers = null }) {
+  const iceConfigRef = useRef({
+    iceServers: Array.isArray(iceServers) && iceServers.length > 0 ? iceServers : DEFAULT_ICE_SERVERS,
+  });
+  useEffect(() => {
+    if (Array.isArray(iceServers) && iceServers.length > 0) {
+      iceConfigRef.current = { iceServers };
+    }
+  }, [iceServers]);
   const [inCall, setInCall] = useState(false);
   const [camOn, setCamOn] = useState(false);
   const [micOn, setMicOn] = useState(false);
@@ -81,7 +87,7 @@ export function useVideoCall({ socket, roomId, myUserId, players = [] }) {
         return existing;
       }
 
-      const pc = new RTCPeerConnection(ICE_CONFIG);
+      const pc = new RTCPeerConnection(iceConfigRef.current);
       attachLocalTracks(pc, localStreamRef.current);
 
       pc.onicecandidate = (event) => {

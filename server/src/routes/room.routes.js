@@ -28,6 +28,7 @@ export function createRoomRoutes(roomController) {
   router.post(API_ROUTES.ROOMS_START, requireRoomHost, roomController.startRoom);
   router.post(API_ROUTES.ROOMS_KICK, requireRoomHost, roomController.kickPlayer);
   router.get(API_ROUTES.ROOMS_REPORT, requireRoomMember, roomController.getReport);
+  router.post(API_ROUTES.ROOMS_REPORT_EMAIL, requireRoomMember, roomController.emailReport);
 
   return router;
 }

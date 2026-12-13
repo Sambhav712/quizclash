@@ -46,7 +46,7 @@ describe('Auth routes integration', () => {
       .post('/api/v1/auth/login')
       .send({ email: 'alice@example.com', password: 'WrongPassword!' });
     expect(badLogin.status).toBe(401);
-    expect(badLogin.body.error.message).toBe('Invalid email or password');
+    expect(badLogin.body.error.message).toBe('Invalid username or password');
 
     // Protected /me works with access token
     const meRes = await request(app)

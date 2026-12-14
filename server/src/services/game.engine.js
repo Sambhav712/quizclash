@@ -126,16 +126,23 @@ export class GameEngine {
       return { status: ROUND_STATUSES.CLOSED };
     }
 
+    const existingSubmission = await this.submissionRepo.findByRoomQuestionUser?.(
+      roomId,
+      question._id,
+      userId
+    );
+    if (existingSubmission) {
+      return { status: 'already_answered' };
+    }
+
     const settings = await this.settingsService.getSettings();
     const { answer, isCorrect } = await this.roundManager.checkAnswerCorrect(question._id, option);
     const timeTakenMs = Math.max(0, now.getTime() - round.openedAt.getTime());
 
     if (!isCorrect) {
       const penalty = this.scoringService.getWrongPenalty(settings);
-      const cooldownMs = settings?.scoring?.wrongCooldownMs ?? 3000;
-      const cooldownUntil = new Date(now.getTime() + cooldownMs);
 
-      await this.roomPlayerRepo.recordWrongAnswer(roomId, userId, penalty, cooldownUntil);
+      await this.roomPlayerRepo.recordWrongAnswer(roomId, userId, penalty, null);
       await this.submissionRepo.create({
         roomId,
         questionId: question._id,
@@ -149,10 +156,24 @@ export class GameEngine {
       await this.userRepo.incrementStats(userId, { 'stats.wrong': 1 });
 
       await this.broadcastScoreboard(roomId);
+
+      // If every active player has used their single attempt, reveal immediately
+      const [players, questionSubs] = await Promise.all([
+        this.roomPlayerRepo.listByRoom(roomId),
+        this.submissionRepo.listByQuestion?.(roomId, question._id) || [],
+      ]);
+      const activeIds = players
+        .filter((p) => p.status === PLAYER_STATUSES.ACTIVE)
+        .map((p) => String(p.userId?._id || p.userId));
+      const answeredSet = new Set((questionSubs || []).map((s) => String(s.userId)));
+      if (activeIds.length > 0 && activeIds.every((id) => answeredSet.has(id))) {
+        await this.closeRoundOnTimeout(roomId, room.currentIndex);
+      }
+
       return {
         status: 'wrong',
         scoreDelta: penalty,
-        cooldownUntil: cooldownUntil.toISOString(),
+        cooldownUntil: null,
       };
     }
 

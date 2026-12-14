@@ -16,5 +16,9 @@ export class SubmissionRepository {
   async listByQuestion(roomId, questionId) {
     return Submission.find({ roomId, questionId }).select('userId').lean();
   }
+
+  async findByRoomQuestionUser(roomId, questionId, userId) {
+    return Submission.findOne({ roomId, questionId, userId }).lean();
+  }
 }
 

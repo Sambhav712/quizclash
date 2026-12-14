@@ -154,30 +154,14 @@ export default function GamePage() {
     }
   }, [room?.status, roomId, navigate]);
 
-  const isPlayerOutEarly = me?.status === 'out' || warningModal?.type === 'out';
-  const isRoundOpenEarly = currentRound?.status === 'open' && remainingMs > 0;
-  const answerDisabledEarly =
-    !isRoundOpenEarly || cooldownLeftSec > 0 || isPlayerOutEarly || Boolean(reveal);
-
-  useEffect(() => {
-    const onKeyDown = (event) => {
-      const tag = event.target?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (event.key >= '1' && event.key <= '4') {
-        const idx = Number(event.key) - 1;
-        if (currentQuestion?.options?.[idx] !== undefined && !answerDisabledEarly && socket) {
-          setSelectedOption(idx);
-          socket.emit(SOCKET_EVENTS.GAME_ANSWER, {
-            roomId,
-            questionId: currentQuestion.id,
-            option: idx,
-          });
-        }
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [socket, roomId, currentQuestion, answerDisabledEarly]);
+  const isPlayerOut = me?.status === 'out' || warningModal?.type === 'out';
+  const isRoundOpen = currentRound?.status === 'open' && remainingMs > 0;
+  const answerDisabled =
+    !isRoundOpen ||
+    cooldownLeftSec > 0 ||
+    isPlayerOut ||
+    Boolean(reveal) ||
+    selectedOption !== null;
 
   if (isLoading) return <Loader label={t('game.joining')} />;
   if (error) {
@@ -189,12 +173,8 @@ export default function GamePage() {
   }
   if (!room) return null;
 
-  const isPlayerOut = me?.status === 'out' || warningModal?.type === 'out';
-  const isRoundOpen = currentRound?.status === 'open' && remainingMs > 0;
-  const answerDisabled = !isRoundOpen || cooldownLeftSec > 0 || isPlayerOut || Boolean(reveal);
-
   const handleSelectOption = (optionIndex) => {
-    if (!socket || !currentQuestion || answerDisabled) return;
+    if (!socket || !currentQuestion || answerDisabled || selectedOption !== null) return;
     setSelectedOption(optionIndex);
     socket.emit(SOCKET_EVENTS.GAME_ANSWER, {
       roomId,
